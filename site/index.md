@@ -35,3 +35,10 @@ features:
 ### 页面内设置（数据源 / 下载器 / 安全）
 
 ![页面内设置界面](/images/settings-demo.png)
+
+## 反馈与交流
+
+- **隐私承诺**：本插件不收集任何用户数据、不包含任何遥测或外部上报逻辑。
+- **问题反馈**：[提交 Bug Report](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=bug_report.yml)
+- **功能建议**：[提交 Feature Request](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=feature_request.yml)
+- **使用交流**：[GitHub Discussions](https://github.com/4wei/MoviePilot-Plugins/discussions)

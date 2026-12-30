@@ -5,3 +5,4 @@
 - No plaintext keywords, magnet links, or API keys in routine logs.
 - Auto-remove enforces `delete_files=False` and requires `default_tag` while excluding `MOVIEPILOT`.
 - Save paths reject `..` traversal and control characters.
+- **Zero Telemetry**: no analytics, usage reporting, or third-party tracking scripts. All traffic stays strictly between your browser, MoviePilot, indexer backend, and downloader.

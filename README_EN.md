@@ -2,6 +2,12 @@
 
 [中文](./README.md) | [Docs](https://4wei.github.io/MoviePilot-Plugins/en/)
 
+[![CI](https://github.com/4wei/MoviePilot-Plugins/actions/workflows/ci.yml/badge.svg)](https://github.com/4wei/MoviePilot-Plugins/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/4wei/MoviePilot-Plugins?label=release)](https://github.com/4wei/MoviePilot-Plugins/releases)
+[![Downloads](https://img.shields.io/github/downloads/4wei/MoviePilot-Plugins/total?label=downloads)](https://github.com/4wei/MoviePilot-Plugins/releases)
+[![License](https://img.shields.io/github/license/4wei/MoviePilot-Plugins)](./LICENSE)
+[![MoviePilot](https://img.shields.io/badge/MoviePilot-V3%20%28%3E%3D3.3.0%2C%3C4.0.0%29-blue)](https://github.com/jxxghp/MoviePilot-Plugins)
+
 Third-party plugin repository following the MoviePilot V3 specification.
 
 Currently includes **`DirectResourceSearch`** — a standalone sidebar page for MoviePilot V3 that queries user-configured Jackett or Prowlarr indexers and sends selected tasks directly to qBittorrent or Transmission, completely isolated from the media library pipeline.
@@ -67,6 +73,18 @@ Refresh the marketplace and install **DirectResourceSearch**.
 #### Option 2: Local Plugin Repository
 
 Copy `plugins.v3/directresourcesearch` into your `PLUGIN_LOCAL_REPO_PATHS` directory, merge the matching entry from `package.v3.json`, and reload plugins inside MoviePilot.
+
+### Privacy Guarantee (Zero Telemetry)
+
+- This plugin contains **no telemetry, analytics, usage reporting, or third-party tracking scripts**;
+- It never sends your search keywords, download URLs, task lists, settings, or API keys to the author or any external server;
+- All requests stay strictly between **your browser ↔ your MoviePilot ↔ your own Jackett/Prowlarr and downloader instances**.
+
+### Feedback & Support
+
+- Found a bug: open a [Bug Report](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=bug_report.yml) (never paste API keys or private IPs);
+- Suggest a feature: open a [Feature Request](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=feature_request.yml);
+- Questions & discussion: join [GitHub Discussions](https://github.com/4wei/MoviePilot-Plugins/discussions).
 
 ### License
 

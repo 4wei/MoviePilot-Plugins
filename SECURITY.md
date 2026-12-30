@@ -17,6 +17,10 @@
    - 提交到下载器的 `save_path` 会校验并拒绝 `..` 目录穿越、空字节及控制字符。
 5. **中立与合规**
    - 本仓库不内置任何索引器源、不附带站点规则、不提供任何受版权保护内容的链接。
+6. **零数据收集（Zero Telemetry）**
+   - 插件不包含任何遥测、埋点、错误上报或外部统计 SDK。
+   - 不向作者或任何第三方服务器传输搜索关键词、下载链接、任务信息、目录路径或 API Key。
+   - 所有流量仅在你自己的 MoviePilot、索引源（Jackett/Prowlarr）与下载器（qBittorrent/Transmission）之间流转。
 
 ## 漏洞上报 / Reporting a Vulnerability
 

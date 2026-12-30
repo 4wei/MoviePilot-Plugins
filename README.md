@@ -2,6 +2,12 @@
 
 [English](./README_EN.md) | [文档站点](https://4wei.github.io/MoviePilot-Plugins/)
 
+[![CI](https://github.com/4wei/MoviePilot-Plugins/actions/workflows/ci.yml/badge.svg)](https://github.com/4wei/MoviePilot-Plugins/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/4wei/MoviePilot-Plugins?label=release)](https://github.com/4wei/MoviePilot-Plugins/releases)
+[![Downloads](https://img.shields.io/github/downloads/4wei/MoviePilot-Plugins/total?label=downloads)](https://github.com/4wei/MoviePilot-Plugins/releases)
+[![License](https://img.shields.io/github/license/4wei/MoviePilot-Plugins)](./LICENSE)
+[![MoviePilot](https://img.shields.io/badge/MoviePilot-V3%20%28%3E%3D3.3.0%2C%3C4.0.0%29-blue)](https://github.com/jxxghp/MoviePilot)
+
 基于 MoviePilot V3 规范维护的第三方插件仓库。
 
 当前包含插件：**`DirectResourceSearch`（资源直搜）** — 为 MoviePilot 增加一个独立的侧栏搜索入口，用于检索用户自行配置的 Jackett 或 Prowlarr 索引器，并将任务直接推送到 qBittorrent 或 Transmission。
@@ -87,6 +93,18 @@ https://github.com/4wei/MoviePilot-Plugins
 
 - **提示默认保存路径在 MoviePilot 容器内不可见**：如果目标路径只挂载在下载器容器里，依然可以正常提交下载；如需在插件弹窗中浏览子目录，请为 MoviePilot 与下载器挂载相同卷。
 - **安装后不知道是否配置正确**：打开左侧「资源搜索」页面，点击顶部 **环境自检**，可逐项检查版本、加密库、索引源连通性、下载器连通性与路径状态。
+
+### 隐私承诺（不收集任何数据）
+
+- 本插件**不包含任何遥测（Telemetry）、埋点、统计上报或第三方追踪脚本**；
+- 不向作者服务器或任何外部服务上传你的搜索关键词、下载链接、任务列表、配置信息或 API Key；
+- 全部网络请求仅发生在 **你的浏览器 ↔ 你的 MoviePilot ↔ 你自配的 Jackett/Prowlarr 与下载器** 之间。
+
+### 反馈与建议
+
+- 遇到 Bug 或报错：提交 [Bug Report](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=bug_report.yml)（请勿粘贴 API Key 或私密 IP）；
+- 功能建议或改进意见：提交 [Feature Request](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=feature_request.yml)；
+- 配置答疑与使用交流：前往 [GitHub Discussions](https://github.com/4wei/MoviePilot-Plugins/discussions)。
 
 ### 许可证
 

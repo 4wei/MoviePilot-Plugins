@@ -35,3 +35,10 @@ features:
 ### Integrated Settings
 
 ![Settings UI](/images/settings-demo.png)
+
+## Feedback & Community
+
+- **Privacy Guarantee**: zero telemetry, no analytics, and no external data collection.
+- **Bug Reports**: [Open a Bug Report](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=bug_report.yml)
+- **Feature Requests**: [Open a Feature Request](https://github.com/4wei/MoviePilot-Plugins/issues/new?template=feature_request.yml)
+- **Q&A & Ideas**: [GitHub Discussions](https://github.com/4wei/MoviePilot-Plugins/discussions)

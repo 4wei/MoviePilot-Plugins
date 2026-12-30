@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 文档与使用指南 / Docs
+    url: https://4wei.github.io/MoviePilot-Plugins/
+    about: 安装说明、配置项解释与常见问题 FAQ
+  - name: GitHub Discussions / 使用交流
+    url: https://github.com/4wei/MoviePilot-Plugins/discussions
+    about: 配置答疑、经验分享与开放讨论（非 Bug 请优先使用）
