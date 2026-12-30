@@ -5,7 +5,11 @@ export default defineConfig({
   title: 'DirectResourceSearch',
   description: 'MoviePilot V3 通用资源直搜插件文档',
   cleanUrls: true,
+  head: [
+    ['link', { rel: 'icon', href: '/MoviePilot-Plugins/logo.png' }],
+  ],
   themeConfig: {
+    logo: '/logo.png',
     socialLinks: [
       { icon: 'github', link: 'https://github.com/4wei/MoviePilot-Plugins' },
     ],

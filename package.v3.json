@@ -4,7 +4,7 @@
     "description": "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。",
     "labels": "站点",
     "version": "2.1.0",
-    "icon": "search.png",
+    "icon": "https://raw.githubusercontent.com/4wei/MoviePilot-Plugins/main/icons/DirectResourceSearch.png",
     "author": "4wei",
     "level": 1,
     "system_version": ">=3.3.0,<4.0.0",

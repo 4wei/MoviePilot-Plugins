@@ -111,7 +111,7 @@ class DirectResourceSearch(_PluginBase):
 
     plugin_name = "资源直搜"
     plugin_desc = "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。"
-    plugin_icon = "search.png"
+    plugin_icon = "https://raw.githubusercontent.com/4wei/MoviePilot-Plugins/main/icons/DirectResourceSearch.png"
     plugin_version = "2.1.0"
     plugin_label = "站点"
     plugin_author = "4wei"
