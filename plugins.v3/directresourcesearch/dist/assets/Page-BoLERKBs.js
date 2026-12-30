@@ -1,0 +1,1 @@
+import{e as i,f as a}from"./i18n-C1fPzNAl.js";import r from"./AppPage-DyAI8C0J.js";const _={__name:"Page",props:{api:{type:Object,required:!0},pluginId:{type:String,default:"DirectResourceSearch"}},setup(e){return(t,n)=>(i(),a(r,{api:e.api,"plugin-id":e.pluginId,"nav-key":"main"},null,8,["api","plugin-id"]))}};export{_ as default};

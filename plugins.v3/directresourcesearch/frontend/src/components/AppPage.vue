@@ -375,7 +375,10 @@
             <v-icon icon="mdi-cog-outline" color="primary" />
             <span class="text-subtitle-1 font-weight-bold">{{ tr('settingsTitle') }}</span>
           </div>
-          <div class="d-flex align-center ga-2">
+          <div class="d-flex align-center flex-wrap ga-2">
+            <v-btn variant="tonal" prepend-icon="mdi-sync" :loading="syncingSources" @click="syncSources">
+              {{ tr('syncSourcesBtn') }}
+            </v-btn>
             <v-btn variant="tonal" prepend-icon="mdi-magic-staff" @click="openWizard">
               {{ tr('setupWizard') }}
             </v-btn>
@@ -519,7 +522,10 @@
             {{ tr('envCheck') }}
           </v-btn>
           <v-spacer />
-          <div class="d-flex align-center ga-2">
+          <div class="d-flex align-center flex-wrap ga-2">
+            <v-btn variant="tonal" prepend-icon="mdi-sync" :loading="syncingSources" @click="syncSources">
+              {{ tr('syncSourcesBtn') }}
+            </v-btn>
             <v-btn variant="tonal" prepend-icon="mdi-magic-staff" @click="openWizard">
               {{ tr('setupWizard') }}
             </v-btn>
@@ -901,6 +907,7 @@ const wizardDialog = ref(false)
 const wizardStep = ref(1)
 
 const savingConfig = ref(false)
+const syncingSources = ref(false)
 const backendItems = [
   { title: 'Jackett (Torznab)', value: 'jackett' },
   { title: 'Prowlarr (API v1)', value: 'prowlarr' },
@@ -1093,6 +1100,20 @@ async function loadConfig() {
     }
   } catch (e) {
     toast(String(e?.message || e), 'error')
+  }
+}
+
+async function syncSources() {
+  syncingSources.value = true
+  try {
+    await fetchPubKey()
+    await Promise.all([loadStatus(), loadConfig(), loadDirs()])
+    toast(
+      `${tr('syncSourcesDone')}: ${status.indexers.length} ${tr('indexersUnit')} / ${(status.downloaders || []).length} DL`,
+      'success'
+    )
+  } finally {
+    syncingSources.value = false
   }
 }
 
