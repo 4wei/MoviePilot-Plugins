@@ -604,7 +604,8 @@ class DirectResourceSearch(_PluginBase):
         for item in raw_items:
             if item["seeders"] < max(0, int(min_seeders or 0)):
                 continue
-            key = item["infohash"] or f"t:{re.sub(r'\\s+', ' ', item['title'].lower())}:{item['size'] // (1024 * 1024)}"
+            norm_title = re.sub(r"\s+", " ", item["title"].lower())
+            key = item["infohash"] or f"t:{norm_title}:{item['size'] // (1024 * 1024)}"
             if key not in merged:
                 merged[key] = dict(item)
             else:
