@@ -256,9 +256,14 @@
           <v-icon :icon="searching ? 'mdi-loading' : 'mdi-database-search-outline'" size="48" class="mb-2" />
           <div v-if="!status.indexer_configured && !searching">
             <div class="mb-3">{{ tr('notConfiguredHint') }}</div>
-            <v-btn color="primary" variant="tonal" prepend-icon="mdi-cog-outline" @click="activeTab = 'settings'">
-              {{ tr('goSettings') }}
-            </v-btn>
+            <div class="d-flex justify-center ga-2 flex-wrap">
+              <v-btn color="primary" variant="flat" prepend-icon="mdi-magic-staff" @click="openWizard">
+                {{ tr('setupWizard') }}
+              </v-btn>
+              <v-btn variant="tonal" prepend-icon="mdi-cog-outline" @click="activeTab = 'settings'">
+                {{ tr('goSettings') }}
+              </v-btn>
+            </div>
           </div>
           <div v-else-if="searching">{{ tr('searching') }}</div>
           <div v-else>
@@ -370,9 +375,14 @@
             <v-icon icon="mdi-cog-outline" color="primary" />
             <span class="text-subtitle-1 font-weight-bold">{{ tr('settingsTitle') }}</span>
           </div>
-          <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
-            {{ tr('saveApplyBtn') }}
-          </v-btn>
+          <div class="d-flex align-center ga-2">
+            <v-btn variant="tonal" prepend-icon="mdi-magic-staff" @click="openWizard">
+              {{ tr('setupWizard') }}
+            </v-btn>
+            <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
+              {{ tr('saveApplyBtn') }}
+            </v-btn>
+          </div>
         </v-card-title>
         <v-divider />
         <v-card-text>
@@ -509,9 +519,14 @@
             {{ tr('envCheck') }}
           </v-btn>
           <v-spacer />
-          <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
-            {{ tr('saveApplyBtn') }}
-          </v-btn>
+          <div class="d-flex align-center ga-2">
+            <v-btn variant="tonal" prepend-icon="mdi-magic-staff" @click="openWizard">
+              {{ tr('setupWizard') }}
+            </v-btn>
+            <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
+              {{ tr('saveApplyBtn') }}
+            </v-btn>
+          </div>
         </v-card-actions>
       </v-card>
     </div>
@@ -690,6 +705,93 @@
       </v-card>
     </v-dialog>
 
+    <!-- 3-Step Setup Wizard Dialog -->
+    <v-dialog v-model="wizardDialog" max-width="640">
+      <v-card rounded="lg">
+        <v-card-title class="d-flex align-center justify-space-between">
+          <div class="d-flex align-center ga-2">
+            <v-icon icon="mdi-magic-staff" color="primary" />
+            <span>{{ tr('wizardTitle') }}</span>
+          </div>
+          <v-btn icon="mdi-close" variant="text" size="small" @click="wizardDialog = false" />
+        </v-card-title>
+        <v-divider />
+        <v-card-text>
+          <div class="d-flex flex-wrap ga-2 mb-4">
+            <v-chip size="small" :color="wizardStep === 1 ? 'primary' : wizardStep > 1 ? 'success' : undefined" :variant="wizardStep === 1 ? 'flat' : 'tonal'">
+              {{ tr('wizardStep1') }}
+            </v-chip>
+            <v-chip size="small" :color="wizardStep === 2 ? 'primary' : wizardStep > 2 ? 'success' : undefined" :variant="wizardStep === 2 ? 'flat' : 'tonal'">
+              {{ tr('wizardStep2') }}
+            </v-chip>
+            <v-chip size="small" :color="wizardStep === 3 ? 'primary' : undefined" :variant="wizardStep === 3 ? 'flat' : 'tonal'">
+              {{ tr('wizardStep3') }}
+            </v-chip>
+          </div>
+
+          <div v-if="wizardStep === 1">
+            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep1Desc') }}</div>
+            <v-select v-model="cfgForm.indexer_backend" :items="backendItems" :label="tr('configIndexerBackend')" variant="outlined" density="comfortable" class="mb-2" />
+            <template v-if="cfgForm.indexer_backend === 'jackett'">
+              <div class="mb-2">
+                <v-btn size="x-small" variant="tonal" prepend-icon="mdi-flash" @click="cfgForm.jackett_host = 'http://jackett:9117'">
+                  {{ tr('wizardFillJackett') }}
+                </v-btn>
+              </div>
+              <v-text-field v-model="cfgForm.jackett_host" label="Jackett URL" placeholder="http://jackett:9117" variant="outlined" density="comfortable" class="mb-2" />
+              <v-text-field v-model="cfgForm.jackett_api_key" label="Jackett API Key" type="password" :placeholder="tr('apiKeyPlaceholder')" variant="outlined" density="comfortable" />
+            </template>
+            <template v-else>
+              <div class="mb-2">
+                <v-btn size="x-small" variant="tonal" prepend-icon="mdi-flash" @click="cfgForm.prowlarr_host = 'http://prowlarr:9696'">
+                  {{ tr('wizardFillProwlarr') }}
+                </v-btn>
+              </div>
+              <v-text-field v-model="cfgForm.prowlarr_host" label="Prowlarr URL" placeholder="http://prowlarr:9696" variant="outlined" density="comfortable" class="mb-2" />
+              <v-text-field v-model="cfgForm.prowlarr_api_key" label="Prowlarr API Key" type="password" :placeholder="tr('apiKeyPlaceholder')" variant="outlined" density="comfortable" />
+            </template>
+          </div>
+
+          <div v-else-if="wizardStep === 2">
+            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep2Desc') }}</div>
+            <v-select v-model="cfgForm.downloader_name" :items="downloaderSelectItems" item-title="title" item-value="value" :label="tr('dlInstance')" variant="outlined" density="comfortable" class="mb-2" />
+            <v-text-field v-model="cfgForm.default_save_path" :label="tr('savePath')" placeholder="/downloads/direct" variant="outlined" density="comfortable" class="mb-2" />
+            <v-text-field v-model="cfgForm.default_tag" :label="tr('tagLabel')" variant="outlined" density="comfortable" class="mb-2" />
+            <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="teal" density="compact" hide-details />
+          </div>
+
+          <div v-else>
+            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep3Desc') }}</div>
+            <v-btn color="primary" variant="flat" prepend-icon="mdi-shield-check" :loading="savingConfig || preflightLoading" class="mb-3" @click="wizardSaveAndCheck">
+              {{ tr('wizardSaveCheck') }}
+            </v-btn>
+            <v-list v-if="preflightChecks.length > 0" lines="two" density="compact">
+              <v-list-item v-for="c in preflightChecks" :key="c.id">
+                <template #prepend>
+                  <v-icon
+                    :icon="c.status === 'ok' ? 'mdi-check-circle' : c.status === 'warn' ? 'mdi-alert-circle' : 'mdi-close-circle'"
+                    :color="c.status === 'ok' ? 'success' : c.status === 'warn' ? 'warning' : 'error'"
+                  />
+                </template>
+                <v-list-item-title class="font-weight-medium">{{ c.title }}</v-list-item-title>
+                <v-list-item-subtitle>
+                  {{ c.detail }}
+                  <div v-if="c.hint" class="text-caption text-medium-emphasis mt-1">{{ c.hint }}</div>
+                </v-list-item-subtitle>
+              </v-list-item>
+            </v-list>
+          </div>
+        </v-card-text>
+        <v-divider />
+        <v-card-actions>
+          <v-btn v-if="wizardStep > 1" variant="text" @click="wizardStep -= 1">{{ tr('wizardBack') }}</v-btn>
+          <v-spacer />
+          <v-btn v-if="wizardStep < 3" color="primary" variant="flat" @click="wizardStep += 1">{{ tr('wizardNext') }}</v-btn>
+          <v-btn v-else color="success" variant="flat" @click="finishWizard">{{ tr('wizardDone') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-snackbar v-model="snackbar.show" :color="snackbar.color" timeout="3000">
       {{ snackbar.text }}
     </v-snackbar>
@@ -794,6 +896,9 @@ const speedDialog = ref(false)
 const speedLoading = ref(false)
 const probeKeyword = ref('ubuntu')
 const speedResults = ref([])
+
+const wizardDialog = ref(false)
+const wizardStep = ref(1)
 
 const savingConfig = ref(false)
 const backendItems = [
@@ -1178,6 +1283,22 @@ async function openFilesDialog(task) {
 async function openPreflight() {
   preflightDialog.value = true
   await runPreflight()
+}
+
+function openWizard() {
+  wizardStep.value = 1
+  loadConfig()
+  wizardDialog.value = true
+}
+
+async function wizardSaveAndCheck() {
+  await saveConfig()
+  await runPreflight()
+}
+
+function finishWizard() {
+  wizardDialog.value = false
+  activeTab.value = 'search'
 }
 
 async function runPreflight() {

@@ -10,5 +10,5 @@
 
 1. 在 MoviePilot 的 `PLUGIN_MARKET` 或插件市场仓库设置中添加你的 GitHub 仓库 URL。
 2. 刷新插件市场，找到 **资源直搜（DirectResourceSearch）** 并安装。
-3. 进入插件设置，填写索引源与默认保存目录并开启插件。
-4. 刷新主界面后，在左侧「发现 → 资源搜索」打开页面，点击顶部 **环境自检** 确认各项状态正常。
+3. 刷新主界面后，在左侧「发现 → 资源搜索」打开页面，点击 **新手向导**（3 步：选索引源 → 选下载器与目录 → 保存并执行环境自检）。
+4. （可选）如果你使用 Antigravity / Claude Code / Cursor，可将仓库内的 `skills/direct-resource-search/SKILL.md` 加入你的技能目录，用自然语言进行诊断、搜索与直下。

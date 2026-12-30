@@ -112,7 +112,7 @@ class DirectResourceSearch(_PluginBase):
     plugin_name = "资源直搜"
     plugin_desc = "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。"
     plugin_icon = "https://raw.githubusercontent.com/4wei/MoviePilot-Plugins/main/icons/DirectResourceSearch.png"
-    plugin_version = "2.1.0"
+    plugin_version = "2.2.0"
     plugin_label = "站点"
     plugin_author = "4wei"
     author_url = "https://github.com/4wei"
@@ -1301,4 +1301,16 @@ class DirectResourceSearch(_PluginBase):
                 )
                 return json.dumps(res, ensure_ascii=False)
 
-        return [DirectSearchTool, DirectDownloadTool]
+        class PreflightArgs(BaseModel):
+            """环境自检工具无需额外参数。"""
+
+        class DirectPreflightTool(MoviePilotTool):
+            name: str = "direct_preflight_check"
+            description: str = "只读检查 DirectResourceSearch 的版本、加密库、索引源连通性、下载器连通性与默认保存目录状态。"
+            args_schema: Any = PreflightArgs
+
+            async def run(self, **kwargs) -> str:
+                res = plugin.api_preflight()
+                return json.dumps(res, ensure_ascii=False)
+
+        return [DirectPreflightTool, DirectSearchTool, DirectDownloadTool]

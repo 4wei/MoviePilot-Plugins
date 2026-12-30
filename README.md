@@ -38,7 +38,9 @@ MoviePilot 默认流程面向“先识别 TMDB 影视信息 → 再搜种 → �
 - 直接查询用户自己配置的 Jackett（Torznab）或 Prowlarr（API v1）索引器，按 `infohash` 去重并按做种数/体积/时间排序；
 - 直接提交到用户指定的 qBittorrent 或 Transmission 实例与目录，不进入 MoviePilot 的重命名、刮削、字幕或清理流程；
 - 页面内提供任务进度查看、暂停/恢复/汇报/查看文件列表，以及可选的「完成后自动移种留文件」规则；
-- 支持可选的应用层端到端加密（X25519 + HKDF-SHA256 + ChaCha20-Poly1305），在纯 HTTP 内网环境下避免搜索词与下载链接以明文传输。
+- 支持可选的应用层端到端加密（X25519 + HKDF-SHA256 + ChaCha20-Poly1305），在纯 HTTP 内网环境下避免搜索词与下载链接以明文传输；
+- 内置 **3 步新手配置向导**（一键填入 Jackett/Prowlarr 默认地址、选择下载器与目录、保存并实时自检）；
+- 注册 **3 个 MoviePilot V3 原生智能体工具**（`direct_preflight_check`、`direct_search_resources`、`direct_download_resource`），并随仓提供 [skills/direct-resource-search/SKILL.md](./skills/direct-resource-search/SKILL.md) 供 Antigravity / Claude Code / Cursor 等 AI 工具复用。
 
 ### 它不做什么
 
