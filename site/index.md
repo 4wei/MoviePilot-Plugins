@@ -21,3 +21,17 @@ features:
   - title: 应用层端到端加密
     details: 可选启用 X25519 + HKDF-SHA256 + ChaCha20-Poly1305，纯 HTTP 内网环境同样有效。
 ---
+
+## 界面预览（脱敏示例数据）
+
+### 资源搜索
+
+![资源搜索界面](/images/search-demo.png)
+
+### 下载管理
+
+![下载管理界面](/images/downloads-demo.png)
+
+### 页面内设置（数据源 / 下载器 / 安全）
+
+![页面内设置界面](/images/settings-demo.png)

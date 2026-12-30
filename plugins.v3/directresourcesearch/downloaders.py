@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import os
 import posixpath
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,6 +37,54 @@ def _build_direct_opener(use_cookie_jar: bool = False) -> urllib.request.OpenerD
     if use_cookie_jar:
         handlers.append(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     return urllib.request.build_opener(*handlers)
+
+
+MAX_DL_RESPONSE_BYTES = 5 * 1024 * 1024
+_SAFE_HASH_RE = re.compile(r"^[0-9a-zA-Z]{16,64}$")
+
+
+def validate_download_url(url: str) -> str:
+    """校验下载链接协议，仅允许 magnet:、http:// 或 https://。"""
+    candidate = str(url or "").strip()
+    if not candidate:
+        raise ValueError("缺少磁力或种子地址")
+    if any(ch in candidate for ch in ("\x00", "\r", "\n", "\t")):
+        raise ValueError("下载链接包含非法控制字符")
+    lower = candidate.lower()
+    if lower.startswith("magnet:?"):
+        return candidate
+    if lower.startswith("http://") or lower.startswith("https://"):
+        parsed = urllib.parse.urlparse(candidate)
+        if not parsed.hostname:
+            raise ValueError("下载链接缺少有效主机名")
+        return candidate
+    raise ValueError("仅支持 magnet:、http:// 或 https:// 下载链接")
+
+
+def validate_hashes(hashes: List[str], max_items: int = 50) -> List[str]:
+    """校验任务 Hash 列表，防止参数注入与批量误操作。"""
+    cleaned: List[str] = []
+    for raw in hashes or []:
+        h = str(raw or "").strip()
+        if not h:
+            continue
+        if not _SAFE_HASH_RE.match(h):
+            raise ValueError("包含非法的任务 Hash")
+        if h not in cleaned:
+            cleaned.append(h)
+    if not cleaned:
+        raise ValueError("缺少有效任务 Hash")
+    if len(cleaned) > max_items:
+        raise ValueError(f"单次最多操作 {max_items} 个任务")
+    return cleaned
+
+
+def _read_capped(resp, limit: int = MAX_DL_RESPONSE_BYTES) -> bytes:
+    """限制下载器响应大小，防止内存耗尽。"""
+    data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("下载器响应体超出安全大小上限")
+    return data
 
 
 def sanitize_save_path(raw_path: str, fallback: str = "/downloads/direct") -> str:
@@ -98,7 +147,7 @@ class QBittorrentClient:
             method="POST",
         )
         with self._opener.open(req, timeout=self._timeout) as resp:
-            body = resp.read().decode("utf-8", errors="replace").strip()
+            body = _read_capped(resp).decode("utf-8", errors="replace").strip()
             if resp.status >= 400 or body.lower() == "fails":
                 raise RuntimeError(f"qBittorrent 登录失败: {body or resp.status}")
         self._logged_in = True
@@ -115,7 +164,7 @@ class QBittorrentClient:
         req = urllib.request.Request(url, data=body_bytes, headers=headers, method=method)
         try:
             with self._opener.open(req, timeout=self._timeout) as resp:
-                return resp.read()
+                return _read_capped(resp)
         except urllib.error.HTTPError as exc:
             if exc.code == 403 and retry:
                 self._logged_in = False
@@ -246,7 +295,7 @@ class TransmissionClient:
         req = urllib.request.Request(self._rpc_url, data=body, headers=headers, method="POST")
         try:
             with self._opener.open(req, timeout=self._timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                data = json.loads(_read_capped(resp).decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as exc:
             if exc.code == 409 and retry:
                 self._session_id = exc.headers.get("X-Transmission-Session-Id", "")

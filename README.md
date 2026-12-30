@@ -12,6 +12,16 @@
 
 ## DirectResourceSearch（资源直搜）
 
+### 界面预览（脱敏示例数据）
+
+| 资源搜索（中文优先 + 类型筛选 + E2EE） | 下载管理（多实例 + 移种留文件） |
+| --- | --- |
+| ![资源搜索界面](./site/public/images/search-demo.png) | ![下载管理界面](./site/public/images/downloads-demo.png) |
+
+| 页面内设置（数据源 / 下载器 / 安全一站式配置） |
+| --- |
+| ![页面内设置界面](./site/public/images/settings-demo.png) |
+
 ### 它解决什么问题
 
 MoviePilot 默认流程面向“先识别 TMDB 影视信息 → 再搜种 → 自动整理入库”。对于软件镜像、电子书、文档、音频、压缩包等非影视内容，或者只想把某个任务直接下载到指定目录、不触发自动整理与清理的场景，该流程并不顺手。

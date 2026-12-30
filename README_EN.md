@@ -12,6 +12,16 @@ Currently includes **`DirectResourceSearch`** — a standalone sidebar page for 
 
 ## DirectResourceSearch
 
+### Screenshots (Sanitized Demo Data)
+
+| Search (Chinese Priority + Type Filters + E2EE) | Downloads (Multi-Instance + Keep Files) |
+| --- | --- |
+| ![Search UI](./site/public/images/search-demo.png) | ![Downloads UI](./site/public/images/downloads-demo.png) |
+
+| Integrated Settings (Indexer / Downloader / Security) |
+| --- |
+| ![Settings UI](./site/public/images/settings-demo.png) |
+
 ### What Problem It Solves
 
 MoviePilot's default workflow is built around TMDB media matching, downloading, renaming, and library organization. For non-media items (such as Linux ISOs, open-source software, documentation, ebooks, or archives), or when you simply want a download placed in a chosen folder without automated post-processing, a separate direct workflow is often more convenient.

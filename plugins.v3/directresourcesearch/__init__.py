@@ -32,11 +32,15 @@ try:
         normalize_task_row,
         sanitize_save_path,
         select_completed_removable_hashes,
+        validate_download_url,
+        validate_hashes,
     )
     from .indexers import (
         benchmark_indexers,
         create_indexer_backend,
+        redact_secrets,
         to_int,
+        validate_http_url,
     )
     from .preflight import run_preflight
 except ImportError:
@@ -47,11 +51,15 @@ except ImportError:
         normalize_task_row,
         sanitize_save_path,
         select_completed_removable_hashes,
+        validate_download_url,
+        validate_hashes,
     )
     from indexers import (
         benchmark_indexers,
         create_indexer_backend,
+        redact_secrets,
         to_int,
+        validate_http_url,
     )
     from preflight import run_preflight
 
@@ -84,6 +92,8 @@ except Exception:
 DEFAULT_SAVE_PATH = "/downloads/direct"
 DEFAULT_BASE_ROOT = "/downloads"
 DEFAULT_TAG = "DIRECT"
+SECRET_MASK = "********"
+_CRON_SIMPLE_RE = re.compile(r"^[\d*/,LWH#-]+(\s+[\d*/,LWH#-]+){4}$")
 
 
 def _parse_str_list(raw: Any) -> List[str]:
@@ -102,7 +112,7 @@ class DirectResourceSearch(_PluginBase):
     plugin_name = "资源直搜"
     plugin_desc = "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。"
     plugin_icon = "search.png"
-    plugin_version = "2.0.0"
+    plugin_version = "2.1.0"
     plugin_label = "站点"
     plugin_author = "4wei"
     author_url = "https://github.com/4wei"
@@ -303,6 +313,20 @@ class DirectResourceSearch(_PluginBase):
                 "methods": ["GET"],
                 "auth": "bear",
                 "summary": "获取插件状态、索引器清单、下载器列表与默认配置",
+            },
+            {
+                "path": "/config",
+                "endpoint": self.api_get_config,
+                "methods": ["GET"],
+                "auth": "bear",
+                "summary": "读取当前插件配置（API Key 脱敏）及可用下载器列表",
+            },
+            {
+                "path": "/config",
+                "endpoint": self.api_save_config,
+                "methods": ["POST"],
+                "auth": "bear",
+                "summary": "校验并保存插件配置（支持应用层端到端加密）",
             },
             {
                 "path": "/preflight",
@@ -776,6 +800,133 @@ class DirectResourceSearch(_PluginBase):
             },
         }
 
+    def api_get_config(self) -> Dict[str, Any]:
+        """返回当前插件配置（敏感 API Key 脱敏为占位符）与可用下载器列表。"""
+        cfg = self._current_config()
+        j_set = bool(cfg.get("jackett_api_key"))
+        p_set = bool(cfg.get("prowlarr_api_key"))
+        cfg["jackett_api_key"] = SECRET_MASK if j_set else ""
+        cfg["prowlarr_api_key"] = SECRET_MASK if p_set else ""
+        cfg["jackett_api_key_set"] = j_set
+        cfg["prowlarr_api_key_set"] = p_set
+        dl_entries = self._list_available_downloaders()
+        cfg["available_downloaders"] = [
+            {
+                "name": str(e.get("name") or e.get("type")),
+                "type": str(e.get("type") or ""),
+                "default": bool(e.get("default", False)),
+            }
+            for e in dl_entries
+        ]
+        return {"success": True, "data": cfg}
+
+    def api_save_config(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """校验并持久化保存插件配置，立即重新初始化生效（支持 E2EE）。"""
+        if not isinstance(payload, dict):
+            return {"success": False, "message": "无效请求体"}
+        try:
+            data, session_key = self._e2ee.unwrap_request(payload)
+        except Exception:
+            return {
+                "success": False,
+                "code": "e2ee_decrypt_failed",
+                "message": "加密配置解密失败，请刷新页面公钥后重试",
+            }
+
+        def _reply(obj: Dict[str, Any]) -> Dict[str, Any]:
+            return self._e2ee.wrap_response(obj, session_key)
+
+        cur = self._current_config()
+        try:
+            backend = str(data.get("indexer_backend", cur["indexer_backend"]) or "jackett").strip().lower()
+            if backend not in ("jackett", "prowlarr"):
+                raise ValueError("不支持的索引源类型，仅支持 jackett 或 prowlarr")
+
+            jackett_host = validate_http_url(data.get("jackett_host", cur["jackett_host"]))
+            prowlarr_host = validate_http_url(data.get("prowlarr_host", cur["prowlarr_host"]))
+
+            raw_j_key = str(data.get("jackett_api_key", SECRET_MASK)).strip()
+            jackett_api_key = cur["jackett_api_key"] if raw_j_key == SECRET_MASK else raw_j_key
+            raw_p_key = str(data.get("prowlarr_api_key", SECRET_MASK)).strip()
+            prowlarr_api_key = cur["prowlarr_api_key"] if raw_p_key == SECRET_MASK else raw_p_key
+
+            default_save_path = sanitize_save_path(
+                str(data.get("default_save_path", cur["default_save_path"])),
+                DEFAULT_SAVE_PATH,
+            )
+            base_root = sanitize_save_path(
+                str(data.get("base_root", cur["base_root"])),
+                DEFAULT_BASE_ROOT,
+            )
+            raw_presets = _parse_str_list(data.get("preset_save_paths", cur["preset_save_paths"]))
+            preset_save_paths: List[str] = []
+            for p in raw_presets:
+                sp = sanitize_save_path(p)
+                if sp not in preset_save_paths:
+                    preset_save_paths.append(sp)
+            if default_save_path not in preset_save_paths:
+                preset_save_paths.insert(0, default_save_path)
+
+            default_tag = str(data.get("default_tag", cur["default_tag"]) or DEFAULT_TAG).strip()
+            if len(default_tag) > 32 or any(ch in default_tag for ch in (",", "\r", "\n", "\x00", "\t")):
+                raise ValueError("标签长度不超过 32 位且不能包含逗号或换行符")
+
+            cron_expr = str(data.get("auto_remove_cron", cur["auto_remove_cron"]) or "*/1 * * * *").strip()
+            if not _CRON_SIMPLE_RE.match(cron_expr):
+                raise ValueError("自动移种 Cron 表达式格式非法（需要 5 段）")
+            try:
+                from apscheduler.triggers.cron import CronTrigger
+
+                CronTrigger.from_crontab(cron_expr)
+            except ImportError:
+                pass
+            except Exception as exc:
+                raise ValueError(f"Cron 表达式无效: {exc}")
+
+            default_sort = str(data.get("default_sort", cur["default_sort"]) or "seeders").strip().lower()
+            if default_sort not in ("seeders", "size", "pubdate"):
+                default_sort = "seeders"
+
+            new_cfg = {
+                "enabled": bool(data.get("enabled", cur["enabled"])),
+                "indexer_backend": backend,
+                "jackett_host": jackett_host,
+                "jackett_api_key": jackett_api_key,
+                "prowlarr_host": prowlarr_host,
+                "prowlarr_api_key": prowlarr_api_key,
+                "default_save_path": default_save_path,
+                "base_root": base_root,
+                "preset_save_paths": preset_save_paths,
+                "downloader_name": str(data.get("downloader_name", cur["downloader_name"]) or "").strip(),
+                "default_tag": default_tag,
+                "default_seeding_limit": to_int(data.get("default_seeding_limit", cur["default_seeding_limit"]), 0),
+                "auto_remove_completed": bool(data.get("auto_remove_completed", cur["auto_remove_completed"])),
+                "auto_remove_cron": cron_expr,
+                "search_timeout": max(5, min(60, to_int(data.get("search_timeout", cur["search_timeout"]), 18))),
+                "search_budget": max(8, min(90, to_int(data.get("search_budget", cur["search_budget"]), 25))),
+                "result_limit": max(10, min(100, to_int(data.get("result_limit", cur["result_limit"]), 50))),
+                "default_indexers": _parse_str_list(data.get("default_indexers", cur["default_indexers"])),
+                "excluded_indexers": _parse_str_list(data.get("excluded_indexers", cur["excluded_indexers"])),
+                "enable_e2ee": bool(data.get("enable_e2ee", cur["enable_e2ee"])),
+                "prefer_chinese_default": bool(data.get("prefer_chinese_default", cur["prefer_chinese_default"])),
+                "default_sort": default_sort,
+            }
+        except ValueError as exc:
+            return _reply({"success": False, "message": str(exc)})
+
+        try:
+            self.update_config(new_cfg)
+        except Exception as exc:
+            logger.warn(f"【{self.plugin_name}】持久化配置异常：{type(exc).__name__}")
+        self.init_plugin(new_cfg)
+        return _reply(
+            {
+                "success": True,
+                "message": "配置已保存并立即生效",
+                "data": {"e2ee_enabled": self._e2ee.active, "e2ee_key_id": self._e2ee.key_id},
+            }
+        )
+
     def api_search(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """处理前端资源搜索请求（支持应用层端到端加密信封）。"""
         try:
@@ -786,6 +937,12 @@ class DirectResourceSearch(_PluginBase):
                 "code": "e2ee_decrypt_failed",
                 "message": "加密参数解密失败，请刷新页面公钥后重试",
             }
+        keyword = str(data.get("keyword") or "").strip()
+        if len(keyword) > 200:
+            return self._e2ee.wrap_response(
+                {"success": False, "message": "搜索关键词长度不能超过 200 个字符", "results": [], "stats": []},
+                session_key,
+            )
         raw_idx = data.get("indexers")
         idx_list = _parse_str_list(raw_idx)
         prefer_cn_raw = data.get("prefer_chinese", self._prefer_chinese_default)
@@ -795,7 +952,7 @@ class DirectResourceSearch(_PluginBase):
             prefer_chinese = bool(prefer_cn_raw)
 
         res = self._search_resources(
-            keyword=str(data.get("keyword") or ""),
+            keyword=keyword,
             category=str(data.get("category") or "all"),
             indexers=idx_list or None,
             min_seeders=to_int(data.get("min_seeders", 0), 0),
@@ -843,10 +1000,8 @@ class DirectResourceSearch(_PluginBase):
                 "code": "e2ee_decrypt_failed",
                 "message": "加密下载参数解密失败，请刷新页面公钥后重试",
             }
-        url = str(data.get("url") or data.get("download_url") or "").strip()
-        if not url:
-            return self._e2ee.wrap_response({"success": False, "message": "缺少磁力或种子地址"}, session_key)
         try:
+            url = validate_download_url(str(data.get("url") or data.get("download_url") or ""))
             save_path = sanitize_save_path(
                 str(data.get("save_path") or self._default_save_path),
                 self._default_save_path,
@@ -896,7 +1051,10 @@ class DirectResourceSearch(_PluginBase):
             return self._e2ee.wrap_response(resp, session_key)
         except Exception as exc:
             logger.error(f"【{self.plugin_name}】直推下载器失败：{type(exc).__name__}")
-            return self._e2ee.wrap_response({"success": False, "message": f"直推下载器失败：{exc}"}, session_key)
+            return self._e2ee.wrap_response(
+                {"success": False, "message": f"直推下载器失败：{redact_secrets(exc)}"},
+                session_key,
+            )
 
     def api_downloader_tasks(self, tag: str = "ALL", downloader: str = "") -> Dict[str, Any]:
         """读取指定下载器的实时任务列表与全局速率。"""
@@ -929,13 +1087,14 @@ class DirectResourceSearch(_PluginBase):
         if not isinstance(payload, dict):
             return {"success": False, "message": "无效请求体"}
         action = str(payload.get("action") or "").strip().lower()
-        hashes = payload.get("hashes") or []
-        if isinstance(hashes, str):
-            hashes = [h.strip() for h in hashes.split("|") if h.strip()]
+        raw_hashes = payload.get("hashes") or []
+        if isinstance(raw_hashes, str):
+            raw_hashes = [h.strip() for h in raw_hashes.split(",") if h.strip()]
         downloader = str(payload.get("downloader") or "").strip() or None
-        if not action or not hashes:
+        if not action or not raw_hashes:
             return {"success": False, "message": "缺少 action 或 hashes"}
         try:
+            hashes = validate_hashes(raw_hashes)
             client, _ = self._resolve_downloader_client(downloader)
             if action == "pause":
                 client.pause(hashes)
@@ -945,6 +1104,11 @@ class DirectResourceSearch(_PluginBase):
                 msg = "已恢复任务"
             elif action == "delete":
                 delete_files = bool(payload.get("delete_files", False))
+                if delete_files and payload.get("confirm_delete_files") is not True:
+                    return {
+                        "success": False,
+                        "message": "删除磁盘文件需要二次确认（confirm_delete_files=true）",
+                    }
                 client.delete(hashes, delete_files=delete_files)
                 msg = "已删除任务及磁盘文件" if delete_files else "已移除任务（文件已保留）"
             elif action == "reannounce":

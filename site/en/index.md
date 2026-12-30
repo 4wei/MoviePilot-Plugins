@@ -21,3 +21,17 @@ features:
   - title: Application-Layer E2EE
     details: Optional X25519 + HKDF-SHA256 + ChaCha20-Poly1305 encryption that works over plain HTTP LAN.
 ---
+
+## Screenshots (Sanitized Demo Data)
+
+### Search
+
+![Search UI](/images/search-demo.png)
+
+### Downloads
+
+![Downloads UI](/images/downloads-demo.png)
+
+### Integrated Settings
+
+![Settings UI](/images/settings-demo.png)

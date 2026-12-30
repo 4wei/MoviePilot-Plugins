@@ -25,6 +25,49 @@ except ImportError:
 
 TORZNAB_NS = "http://torznab.com/schemas/2015/feed"
 MAGNET_BTIH_RE = re.compile(r"btih:([0-9a-fA-F]{40}|[a-zA-Z2-7]{32})", re.IGNORECASE)
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+_APIKEY_QUERY_RE = re.compile(r"(apikey|api_key|token|password)=[^&\s\"']+", re.IGNORECASE)
+_APIKEY_HEADER_RE = re.compile(r"(x-api-key\s*[:=]\s*)[^\s\"',]+", re.IGNORECASE)
+_XML_UNSAFE_RE = re.compile(r"<!\s*(DOCTYPE|ENTITY)\b", re.IGNORECASE)
+
+
+def validate_http_url(url: str) -> str:
+    """校验 HTTP(S) 服务地址，阻止 file:// 等非预期协议与控制字符。"""
+    candidate = str(url or "").strip().rstrip("/")
+    if not candidate:
+        return ""
+    if any(ch in candidate for ch in ("\x00", "\r", "\n", "\t", " ")):
+        raise ValueError("服务地址包含非法空白或控制字符")
+    parsed = urllib.parse.urlparse(candidate)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("服务地址仅支持 http:// 或 https:// 协议")
+    if not parsed.hostname:
+        raise ValueError("服务地址缺少有效主机名")
+    return candidate
+
+
+def redact_secrets(text: Any) -> str:
+    """脱敏异常信息中的 API Key、Token 与密码参数。"""
+    raw = str(text or "")
+    raw = _APIKEY_QUERY_RE.sub(r"\1=***", raw)
+    raw = _APIKEY_HEADER_RE.sub(r"\1***", raw)
+    return raw[:160]
+
+
+def _read_capped(resp, limit: int = MAX_RESPONSE_BYTES) -> bytes:
+    """限制单次 HTTP 响应读取大小，防止超大响应导致内存耗尽。"""
+    data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("响应体超出安全大小上限")
+    return data
+
+
+def _safe_http_link(raw_url: str) -> str:
+    """仅保留 http:// 或 https:// 链接，防止 javascript: 等 XSS 链接注入。"""
+    candidate = str(raw_url or "").strip()
+    if candidate.startswith("http://") or candidate.startswith("https://"):
+        return candidate
+    return ""
 
 # 标准 Torznab 分类映射（all 表示不限制分类）
 CATEGORY_MAP: Dict[str, str] = {
@@ -80,7 +123,9 @@ def build_direct_opener() -> urllib.request.OpenerDirector:
 
 
 def parse_torznab_xml(xml_text: str, indexer_id: str, indexer_name: str) -> List[Dict[str, Any]]:
-    """解析 Torznab XML 响应为统一的资源条目列表。"""
+    """解析 Torznab XML 响应为统一的资源条目列表（拦截 DOCTYPE/ENTITY 防 XXE）。"""
+    if _XML_UNSAFE_RE.search(xml_text or ""):
+        raise ValueError("检测到不安全的 XML 声明（已拦截）")
     root = ET.fromstring(xml_text)
     rows: List[Dict[str, Any]] = []
     for item in root.findall(".//item"):
@@ -90,9 +135,7 @@ def parse_torznab_xml(xml_text: str, indexer_id: str, indexer_name: str) -> List
         enclosure = item.find("enclosure")
         enc_url = enclosure.attrib.get("url", "") if enclosure is not None else ""
         link = (item.findtext("link") or "").strip() or enc_url
-        details = (item.findtext("comments") or item.findtext("guid") or "").strip()
-        if details and not details.startswith("http"):
-            details = ""
+        details = _safe_http_link(item.findtext("comments") or item.findtext("guid") or "")
         size_bytes = to_int(
             item.findtext("size") or (enclosure.attrib.get("length") if enclosure is not None else 0)
         )
@@ -167,9 +210,7 @@ def parse_prowlarr_results(items: List[Dict[str, Any]], name_map: Optional[Dict[
             magnet = download_url
         if not download_url:
             continue
-        details = str(item.get("infoUrl") or item.get("guid") or "").strip()
-        if details and not details.startswith("http"):
-            details = ""
+        details = _safe_http_link(item.get("infoUrl") or item.get("guid") or "")
         size_bytes = to_int(item.get("size"), 0)
         seeders = to_int(item.get("seeders"), 0)
         leechers = to_int(item.get("leechers"), 0)
@@ -232,7 +273,9 @@ class JackettBackend:
         )
         opener = build_direct_opener()
         with opener.open(url, timeout=timeout) as resp:
-            xml_text = resp.read().decode("utf-8", errors="replace")
+            xml_text = _read_capped(resp).decode("utf-8", errors="replace")
+        if _XML_UNSAFE_RE.search(xml_text):
+            raise ValueError("检测到不安全的 XML 声明（已拦截）")
         root = ET.fromstring(xml_text)
         result: List[Dict[str, str]] = []
         for idx in root.findall(".//indexer"):
@@ -271,7 +314,7 @@ class JackettBackend:
         t0 = time.monotonic()
         try:
             with opener.open(url, timeout=timeout or self.timeout) as resp:
-                xml_text = resp.read().decode("utf-8", errors="replace")
+                xml_text = _read_capped(resp).decode("utf-8", errors="replace")
             elapsed_ms = int((time.monotonic() - t0) * 1000)
             rows = parse_torznab_xml(xml_text, indexer_id, indexer_name)
             return rows, {
@@ -290,7 +333,7 @@ class JackettBackend:
                 "ok": False,
                 "count": 0,
                 "ms": elapsed_ms,
-                "error": str(exc)[:100],
+                "error": redact_secrets(exc)[:100],
             }
 
 
@@ -311,7 +354,7 @@ class ProwlarrBackend:
         req = urllib.request.Request(url, headers={"X-Api-Key": self.api_key}, method="GET")
         opener = build_direct_opener()
         with opener.open(req, timeout=timeout or self.timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
+            return json.loads(_read_capped(resp).decode("utf-8", errors="replace"))
 
     def list_indexers(self, timeout: int = 8) -> List[Dict[str, str]]:
         """获取用户在 Prowlarr 中已启用的索引器列表。"""
@@ -374,7 +417,7 @@ class ProwlarrBackend:
                 "ok": False,
                 "count": 0,
                 "ms": elapsed_ms,
-                "error": str(exc)[:100],
+                "error": redact_secrets(exc)[:100],
             }
 
 

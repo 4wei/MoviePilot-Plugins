@@ -22,9 +22,6 @@
           >
             {{ e2eeActive ? tr('e2eeOn') : tr('e2eeOff') }}
           </v-chip>
-          <v-chip v-if="status.auto_remove_completed" size="small" color="teal" variant="tonal" prepend-icon="mdi-check-decagram">
-            {{ tr('autoRemoveBadge') }}
-          </v-chip>
           <v-chip size="small" :color="status.indexer_configured ? 'success' : 'error'" variant="tonal" prepend-icon="mdi-radar">
             {{ (status.indexer_backend || 'jackett').toUpperCase() }} {{ status.indexers.length }} {{ tr('indexersUnit') }}
           </v-chip>
@@ -49,6 +46,7 @@
           {{ tr('tabTasks') }}
           <v-badge v-if="tasks.length > 0" :content="tasks.length" color="primary" inline class="ml-1" />
         </v-tab>
+        <v-tab value="settings" prepend-icon="mdi-cog-outline">{{ tr('tabSettings') }}</v-tab>
       </v-tabs>
     </v-card>
 
@@ -240,14 +238,38 @@
                   {{ tr('btnDownload') }}
                 </v-btn>
                 <v-btn v-if="item.magnet || item.download_url" size="small" icon="mdi-content-copy" variant="text" :title="tr('btnCopy')" @click="copyText(item.magnet || item.download_url)" />
-                <v-btn v-if="item.details_url" size="small" icon="mdi-open-in-new" variant="text" :title="tr('btnOpen')" :href="item.details_url" target="_blank" />
+                <v-btn
+                  v-if="safeHttpUrl(item.details_url)"
+                  size="small"
+                  icon="mdi-open-in-new"
+                  variant="text"
+                  :title="tr('btnOpen')"
+                  :href="safeHttpUrl(item.details_url)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
               </td>
             </tr>
           </tbody>
         </v-table>
         <v-card-text v-else class="text-center py-10 text-medium-emphasis">
           <v-icon :icon="searching ? 'mdi-loading' : 'mdi-database-search-outline'" size="48" class="mb-2" />
-          <div>{{ searching ? tr('searching') : tr('emptySearch') }}</div>
+          <div v-if="!status.indexer_configured && !searching">
+            <div class="mb-3">{{ tr('notConfiguredHint') }}</div>
+            <v-btn color="primary" variant="tonal" prepend-icon="mdi-cog-outline" @click="activeTab = 'settings'">
+              {{ tr('goSettings') }}
+            </v-btn>
+          </div>
+          <div v-else-if="searching">{{ tr('searching') }}</div>
+          <div v-else>
+            <div class="mb-3">{{ tr('emptySearch') }}</div>
+            <div class="d-flex justify-center align-center flex-wrap ga-2">
+              <span class="text-caption">{{ tr('trySample') }}</span>
+              <v-chip v-for="sample in ['Ubuntu', 'LibreOffice', 'Python']" :key="sample" size="small" variant="outlined" @click="runSampleSearch(sample)">
+                {{ sample }}
+              </v-chip>
+            </div>
+          </div>
         </v-card-text>
       </v-card>
     </div>
@@ -286,7 +308,8 @@
               ↓ {{ transfer.dl_speed_text }} · ↑ {{ transfer.up_speed_text }}
             </v-chip>
           </div>
-          <div class="d-flex flex-wrap ga-2">
+          <div class="d-flex flex-wrap align-center ga-2">
+            <v-switch v-model="autoRefreshTasks" :label="tr('autoRefresh')" color="primary" density="compact" hide-details class="mr-2" />
             <v-btn size="small" variant="tonal" color="teal" prepend-icon="mdi-broom" :loading="cleaning" @click="cleanupCompleted">
               {{ tr('cleanupNow') }}
             </v-btn>
@@ -330,12 +353,166 @@
                 <v-btn icon="mdi-bullhorn" size="x-small" variant="text" :title="tr('btnReannounce')" @click="taskAction('reannounce', task.hash)" />
                 <v-btn icon="mdi-file-tree" size="x-small" variant="text" :title="tr('btnFiles')" @click="openFilesDialog(task)" />
                 <v-btn icon="mdi-tray-remove" size="x-small" variant="text" color="warning" :title="tr('btnRemoveKeep')" @click="taskAction('delete', task.hash, false)" />
-                <v-btn icon="mdi-delete-forever" size="x-small" variant="text" color="error" :title="tr('btnDeleteAll')" @click="taskAction('delete', task.hash, true)" />
+                <v-btn icon="mdi-delete-forever" size="x-small" variant="text" color="error" :title="tr('btnDeleteAll')" @click="openDeleteConfirm(task)" />
               </td>
             </tr>
           </tbody>
         </v-table>
         <v-card-text v-else class="text-center py-10 text-medium-emphasis">{{ tr('emptyTasks') }}</v-card-text>
+      </v-card>
+    </div>
+
+    <!-- Tab 3: Integrated Settings -->
+    <div v-show="activeTab === 'settings'">
+      <v-card rounded="lg" elevation="1">
+        <v-card-title class="d-flex align-center justify-space-between py-3">
+          <div class="d-flex align-center ga-2">
+            <v-icon icon="mdi-cog-outline" color="primary" />
+            <span class="text-subtitle-1 font-weight-bold">{{ tr('settingsTitle') }}</span>
+          </div>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
+            {{ tr('saveApplyBtn') }}
+          </v-btn>
+        </v-card-title>
+        <v-divider />
+        <v-card-text>
+          <v-alert type="info" variant="tonal" density="compact" class="mb-4">
+            {{ tr('configNotice') }}
+          </v-alert>
+
+          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionIndexer') }}</div>
+          <v-row dense>
+            <v-col cols="12" md="4">
+              <v-select
+                v-model="cfgForm.indexer_backend"
+                :items="backendItems"
+                :label="tr('configIndexerBackend')"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <template v-if="cfgForm.indexer_backend === 'jackett'">
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model="cfgForm.jackett_host"
+                  label="Jackett URL"
+                  placeholder="http://jackett:9117"
+                  variant="outlined"
+                  density="comfortable"
+                />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model="cfgForm.jackett_api_key"
+                  label="Jackett API Key"
+                  type="password"
+                  :placeholder="tr('apiKeyPlaceholder')"
+                  variant="outlined"
+                  density="comfortable"
+                />
+              </v-col>
+            </template>
+            <template v-else>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model="cfgForm.prowlarr_host"
+                  label="Prowlarr URL"
+                  placeholder="http://prowlarr:9696"
+                  variant="outlined"
+                  density="comfortable"
+                />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model="cfgForm.prowlarr_api_key"
+                  label="Prowlarr API Key"
+                  type="password"
+                  :placeholder="tr('apiKeyPlaceholder')"
+                  variant="outlined"
+                  density="comfortable"
+                />
+              </v-col>
+            </template>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="cfgDefaultIdxText" :label="tr('defaultIdxLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="cfgExcludedIdxText" :label="tr('excludedIdxLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-4" />
+          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionDownloader') }}</div>
+          <v-row dense>
+            <v-col cols="12" md="4">
+              <v-select
+                v-model="cfgForm.downloader_name"
+                :items="downloaderSelectItems"
+                item-title="title"
+                item-value="value"
+                :label="tr('dlInstance')"
+                :hint="tr('downloaderSelectHint')"
+                persistent-hint
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" md="4">
+              <v-text-field v-model="cfgForm.default_save_path" :label="tr('savePath')" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="12" md="4">
+              <v-text-field v-model="cfgForm.base_root" :label="tr('baseRootLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-textarea v-model="cfgPresetPathsText" :label="tr('presetPathsLabel')" rows="2" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="6" md="2">
+              <v-text-field v-model="cfgForm.default_tag" :label="tr('tagLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="6" md="2">
+              <v-text-field v-model.number="cfgForm.default_seeding_limit" :label="tr('seedingLimit')" type="number" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="12" md="2">
+              <v-text-field v-model="cfgForm.auto_remove_cron" :label="tr('cronLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-4" />
+          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionSecurity') }}</div>
+          <v-row dense>
+            <v-col cols="12" md="4">
+              <v-switch v-model="cfgForm.enable_e2ee" :label="tr('configE2EE')" color="success" density="compact" hide-details />
+            </v-col>
+            <v-col cols="12" md="4">
+              <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="teal" density="compact" hide-details />
+            </v-col>
+            <v-col cols="12" md="4">
+              <v-switch v-model="cfgForm.prefer_chinese_default" :label="tr('configPreferCn')" color="info" density="compact" hide-details />
+            </v-col>
+            <v-col cols="6" md="3" class="mt-2">
+              <v-select v-model="cfgForm.default_sort" :items="sortOptions" item-title="title" item-value="value" :label="tr('sortLabel')" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="6" md="3" class="mt-2">
+              <v-text-field v-model.number="cfgForm.search_timeout" :label="tr('timeoutLabel')" type="number" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="6" md="3" class="mt-2">
+              <v-text-field v-model.number="cfgForm.search_budget" :label="tr('budgetLabel')" type="number" variant="outlined" density="comfortable" />
+            </v-col>
+            <v-col cols="6" md="3" class="mt-2">
+              <v-text-field v-model.number="cfgForm.result_limit" :label="tr('limitLabel')" type="number" variant="outlined" density="comfortable" />
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-divider />
+        <v-card-actions class="px-4 py-3">
+          <v-btn variant="tonal" color="info" prepend-icon="mdi-shield-check" @click="openPreflight">
+            {{ tr('envCheck') }}
+          </v-btn>
+          <v-spacer />
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" @click="saveConfig">
+            {{ tr('saveApplyBtn') }}
+          </v-btn>
+        </v-card-actions>
       </v-card>
     </div>
 
@@ -391,6 +568,23 @@
           <v-spacer />
           <v-btn variant="text" @click="downloadDialog = false">{{ tr('cancel') }}</v-btn>
           <v-btn color="primary" variant="flat" :loading="submittingDownload" @click="submitDownload">{{ tr('confirmDownload') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Delete-with-files Confirmation Dialog -->
+    <v-dialog v-model="deleteConfirmDialog" max-width="460">
+      <v-card rounded="lg">
+        <v-card-title class="text-error">{{ tr('confirmDeleteTitle') }}</v-card-title>
+        <v-divider />
+        <v-card-text>
+          <div class="mb-2">{{ tr('confirmDeleteBody') }}</div>
+          <div class="text-body-2 font-weight-bold" style="word-break: break-word;">{{ deleteConfirmTask?.name }}</div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="deleteConfirmDialog = false">{{ tr('cancel') }}</v-btn>
+          <v-btn color="error" variant="flat" @click="confirmDeleteWithFiles">{{ tr('confirmDeleteBtn') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -487,6 +681,9 @@
           <v-btn v-if="speedResults.some((x) => x.ok)" color="success" variant="tonal" @click="applyHealthyIndexers">
             {{ tr('applyHealthy') }}
           </v-btn>
+          <v-btn v-if="speedResults.some((x) => x.ok)" color="primary" variant="tonal" @click="saveHealthyIndexers">
+            {{ tr('saveHealthyBtn') }}
+          </v-btn>
           <v-spacer />
           <v-btn variant="text" @click="speedDialog = false">{{ tr('close') }}</v-btn>
         </v-card-actions>
@@ -500,7 +697,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { decryptEnvelope, encryptEnvelope } from '../utils/e2ee.js'
 import { detectLocale, saveLocale, t } from '../utils/i18n.js'
 
@@ -514,6 +711,11 @@ const tr = (key) => t(locale.value, key)
 function toggleLocale() {
   locale.value = locale.value === 'zh' ? 'en' : 'zh'
   saveLocale(locale.value)
+}
+
+function safeHttpUrl(raw) {
+  const s = String(raw || '').trim()
+  return s.startsWith('http://') || s.startsWith('https://') ? s : ''
 }
 
 const basePath = computed(() => `plugin/${props.pluginId}`)
@@ -563,6 +765,8 @@ const selectedDownloader = ref('')
 const taskTagFilter = ref('ALL')
 const loadingTasks = ref(false)
 const cleaning = ref(false)
+const autoRefreshTasks = ref(false)
+let refreshTimer = null
 
 const downloadDialog = ref(false)
 const downloadTarget = ref(null)
@@ -576,6 +780,9 @@ const downloadForm = reactive({
   sequential: false,
 })
 
+const deleteConfirmDialog = ref(false)
+const deleteConfirmTask = ref(null)
+
 const filesDialog = ref(false)
 const taskFiles = ref([])
 
@@ -587,6 +794,48 @@ const speedDialog = ref(false)
 const speedLoading = ref(false)
 const probeKeyword = ref('ubuntu')
 const speedResults = ref([])
+
+const savingConfig = ref(false)
+const backendItems = [
+  { title: 'Jackett (Torznab)', value: 'jackett' },
+  { title: 'Prowlarr (API v1)', value: 'prowlarr' },
+]
+const cfgForm = reactive({
+  enabled: true,
+  indexer_backend: 'jackett',
+  jackett_host: '',
+  jackett_api_key: '',
+  prowlarr_host: '',
+  prowlarr_api_key: '',
+  default_save_path: '/downloads/direct',
+  base_root: '/downloads',
+  preset_save_paths: ['/downloads/direct'],
+  downloader_name: '',
+  default_tag: 'DIRECT',
+  default_seeding_limit: 0,
+  auto_remove_completed: true,
+  auto_remove_cron: '*/1 * * * *',
+  search_timeout: 18,
+  search_budget: 25,
+  result_limit: 50,
+  default_indexers: [],
+  excluded_indexers: [],
+  enable_e2ee: true,
+  prefer_chinese_default: true,
+  default_sort: 'seeders',
+  available_downloaders: [],
+})
+const cfgPresetPathsText = ref('/downloads/direct')
+const cfgDefaultIdxText = ref('')
+const cfgExcludedIdxText = ref('')
+
+const downloaderSelectItems = computed(() => {
+  const items = [{ title: locale.value === 'zh' ? '自动（使用系统默认）' : 'Auto (system default)', value: '' }]
+  for (const d of cfgForm.available_downloaders || status.downloaders || []) {
+    items.push({ title: `${d.name} (${d.type})`, value: d.name })
+  }
+  return items
+})
 
 const snackbar = reactive({ show: false, text: '', color: 'info' })
 function toast(text, color = 'info') {
@@ -663,6 +912,13 @@ const filteredResults = computed(() => {
   })
 })
 
+function splitList(text) {
+  return String(text || '')
+    .split(/[\r\n,]+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
+
 function toggleIndexer(id) {
   const idx = selectedIndexers.value.indexOf(id)
   if (idx >= 0) selectedIndexers.value.splice(idx, 1)
@@ -718,6 +974,47 @@ async function loadStatus() {
   }
 }
 
+async function loadConfig() {
+  try {
+    const res = await props.api.get(`${basePath.value}/config`)
+    const data = res?.data || res
+    if (data && typeof data === 'object') {
+      Object.assign(cfgForm, data)
+      cfgPresetPathsText.value = Array.isArray(data.preset_save_paths)
+        ? data.preset_save_paths.join('\n')
+        : String(data.default_save_path || '/downloads/direct')
+      cfgDefaultIdxText.value = Array.isArray(data.default_indexers) ? data.default_indexers.join(', ') : ''
+      cfgExcludedIdxText.value = Array.isArray(data.excluded_indexers) ? data.excluded_indexers.join(', ') : ''
+    }
+  } catch (e) {
+    toast(String(e?.message || e), 'error')
+  }
+}
+
+async function saveConfig() {
+  savingConfig.value = true
+  try {
+    const payload = {
+      ...cfgForm,
+      preset_save_paths: splitList(cfgPresetPathsText.value),
+      default_indexers: splitList(cfgDefaultIdxText.value),
+      excluded_indexers: splitList(cfgExcludedIdxText.value),
+    }
+    const res = await postEncrypted('config', payload)
+    if (res?.success) {
+      toast(res.message || tr('settingsSaved'), 'success')
+      await fetchPubKey()
+      await Promise.all([loadStatus(), loadConfig(), loadDirs()])
+    } else {
+      toast(res?.message || 'Save failed', 'error')
+    }
+  } catch (e) {
+    toast(String(e?.message || e), 'error')
+  } finally {
+    savingConfig.value = false
+  }
+}
+
 async function loadDirs() {
   try {
     const res = await props.api.get(`${basePath.value}/dirs`)
@@ -726,6 +1023,11 @@ async function loadDirs() {
   } catch {
     availableDirs.value = [status.default_save_path]
   }
+}
+
+function runSampleSearch(sample) {
+  keyword.value = sample
+  doSearch()
 }
 
 async function doSearch() {
@@ -818,12 +1120,25 @@ async function fetchTasks() {
   }
 }
 
-async function taskAction(action, hash, deleteFiles = false) {
+function openDeleteConfirm(task) {
+  deleteConfirmTask.value = task
+  deleteConfirmDialog.value = true
+}
+
+async function confirmDeleteWithFiles() {
+  if (!deleteConfirmTask.value) return
+  const hash = deleteConfirmTask.value.hash
+  deleteConfirmDialog.value = false
+  await taskAction('delete', hash, true, true)
+}
+
+async function taskAction(action, hash, deleteFiles = false, confirmDeleteFiles = false) {
   try {
     const res = await props.api.post(`${basePath.value}/downloader/action`, {
       action,
       hashes: [hash],
       delete_files: deleteFiles,
+      confirm_delete_files: confirmDeleteFiles,
       downloader: selectedDownloader.value || undefined,
     })
     toast(res?.message || 'OK', res?.success ? 'success' : 'error')
@@ -901,6 +1216,13 @@ function applyHealthyIndexers() {
   toast(`${tr('selectedIndexers')} ${selectedIndexers.value.length} ${tr('indexersUnit')}`, 'success')
 }
 
+async function saveHealthyIndexers() {
+  const unhealthy = speedResults.value.filter((x) => !x.ok).map((x) => x.id)
+  cfgExcludedIdxText.value = unhealthy.join(', ')
+  speedDialog.value = false
+  await saveConfig()
+}
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text)
@@ -910,8 +1232,29 @@ async function copyText(text) {
   }
 }
 
+function syncRefreshTimer() {
+  if (refreshTimer) {
+    clearInterval(refreshTimer)
+    refreshTimer = null
+  }
+  if (autoRefreshTasks.value && activeTab.value === 'tasks') {
+    refreshTimer = setInterval(() => {
+      if (!loadingTasks.value) fetchTasks()
+    }, 5000)
+  }
+}
+
+watch([autoRefreshTasks, activeTab], () => {
+  syncRefreshTimer()
+  if (activeTab.value === 'settings') loadConfig()
+})
+
 onMounted(async () => {
   await Promise.all([fetchPubKey(), loadStatus()])
-  await Promise.all([loadDirs(), fetchTasks()])
+  await Promise.all([loadDirs(), fetchTasks(), loadConfig()])
+})
+
+onUnmounted(() => {
+  if (refreshTimer) clearInterval(refreshTimer)
 })
 </script>

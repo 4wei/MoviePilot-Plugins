@@ -31,6 +31,7 @@ except Exception:
 
 E2EE_HKDF_INFO = b"drs-e2ee-v1"
 E2EE_ALGORITHM = "X25519-HKDF-SHA256-ChaCha20Poly1305"
+MAX_ENVELOPE_BYTES = 512 * 1024
 
 
 class E2EEManager:
@@ -113,9 +114,18 @@ class E2EEManager:
         ct_b64 = str(payload.get("ciphertext") or "")
         if not client_pub_b64 or not nonce_b64 or not ct_b64:
             raise ValueError("加密请求字段不完整")
-        session_key = self.derive_session_key(client_pub_b64)
+        if len(ct_b64) > MAX_ENVELOPE_BYTES:
+            raise ValueError("加密请求体超出允许大小")
+        client_pub_bytes = base64.b64decode(client_pub_b64)
+        if len(client_pub_bytes) != 32:
+            raise ValueError("客户端公钥长度非法")
         nonce = base64.b64decode(nonce_b64)
+        if len(nonce) != 12:
+            raise ValueError("加密 Nonce 长度非法")
         ciphertext = base64.b64decode(ct_b64)
+        if len(ciphertext) > MAX_ENVELOPE_BYTES:
+            raise ValueError("解密前密文超出允许大小")
+        session_key = self.derive_session_key(client_pub_b64)
         plaintext = ChaCha20Poly1305(session_key).decrypt(nonce, ciphertext, None)
         inner = json.loads(plaintext.decode("utf-8"))
         if not isinstance(inner, dict):
