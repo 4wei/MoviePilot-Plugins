@@ -36,6 +36,12 @@ features:
 
 ![Settings UI](/images/settings-demo.png)
 
+### Mobile H5 Preview
+
+| Homepage Dashboard Widget | Mobile Search UI |
+| --- | --- |
+| ![Mobile Dashboard Widget](/images/mobile-dashboard-demo.png) | ![Mobile Search UI](/images/mobile-search-demo.png) |
+
 ## Feedback & Community
 
 - **Privacy Guarantee**: zero telemetry, no analytics, and no external data collection.
