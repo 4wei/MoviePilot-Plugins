@@ -36,11 +36,11 @@ features:
 
 ![Settings UI](/images/settings-demo.png)
 
-### Mobile H5 Preview
+### Mobile H5 Preview (`v2.4.0` Two-Row Cards + Container Queries)
 
-| Homepage Dashboard Widget | Mobile Search UI |
-| --- | --- |
-| ![Mobile Dashboard Widget](/images/mobile-dashboard-demo.png) | ![Mobile Search UI](/images/mobile-search-demo.png) |
+| Homepage Dashboard | Mobile Search (Two-Row Cards) | Mobile Downloads (Two-Row Cards) |
+| --- | --- | --- |
+| ![Mobile Dashboard Widget](/images/mobile-dashboard-demo.png) | ![Mobile Search UI](/images/mobile-search-demo.png) | ![Mobile Downloads UI](/images/mobile-downloads-demo.png) |
 
 ## Feedback & Community
 

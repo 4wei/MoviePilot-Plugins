@@ -3,11 +3,11 @@
     <v-card-item class="pb-2">
       <template #prepend>
         <v-avatar color="primary" variant="tonal" size="36">
-          <v-icon icon="mdi-magnify" size="20" />
+          <v-icon icon="mdi-magnify" size="20" aria-hidden="true" />
         </v-avatar>
       </template>
-      <v-card-title class="text-subtitle-1 font-weight-bold">{{ tr('appTitle') }}</v-card-title>
-      <v-card-subtitle class="text-caption">
+      <v-card-title class="text-subtitle-1 font-weight-bold text-wrap">{{ tr('appTitle') }}</v-card-title>
+      <v-card-subtitle class="text-caption text-wrap">
         {{ status.active_downloader || 'Downloader' }} · {{ (status.indexer_backend || 'jackett').toUpperCase() }}
       </v-card-subtitle>
       <template #append>
@@ -35,14 +35,15 @@
         </v-chip>
       </div>
 
-      <div class="d-flex align-center justify-space-between text-caption text-medium-emphasis">
+      <div class="d-flex flex-wrap align-center justify-space-between ga-2 text-caption text-medium-emphasis drs-mono">
         <span>↓ {{ transfer.dl_speed_text }} · ↑ {{ transfer.up_speed_text }}</span>
         <v-btn
           v-if="allowRefresh"
           icon="mdi-refresh"
           variant="text"
-          size="x-small"
+          size="small"
           :loading="loading"
+          :aria-label="tr('refresh')"
           @click="refresh"
         />
       </div>
@@ -53,6 +54,7 @@
         color="primary"
         variant="flat"
         block
+        min-height="44"
         prepend-icon="mdi-magnify"
         @click="openFullPage"
       >
@@ -137,3 +139,14 @@ onMounted(() => {
   refresh()
 })
 </script>
+
+<style scoped>
+.drs-dashboard {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+.drs-mono {
+  font-variant-numeric: tabular-nums;
+}
+</style>

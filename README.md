@@ -28,11 +28,11 @@
 | --- |
 | ![页面内设置界面](./site/public/images/settings-demo.png) |
 
-#### 手机端 H5 预览
+#### 手机端 H5 预览（`v2.4.0` 双行卡片 + 容器自适应）
 
-| 首页仪表板卡片（第一屏直达） | 手机端资源搜索界面 |
-| --- | --- |
-| ![手机端仪表板卡片](./site/public/images/mobile-dashboard-demo.png) | ![手机端资源搜索界面](./site/public/images/mobile-search-demo.png) |
+| 首页仪表板卡片 | 手机端资源搜索（双行卡片） | 手机端下载管理（双行卡片） |
+| --- | --- | --- |
+| ![手机端仪表板卡片](./site/public/images/mobile-dashboard-demo.png) | ![手机端资源搜索界面](./site/public/images/mobile-search-demo.png) | ![手机端下载管理界面](./site/public/images/mobile-downloads-demo.png) |
 
 ### 它解决什么问题
 

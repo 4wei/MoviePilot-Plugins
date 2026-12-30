@@ -28,11 +28,11 @@ Currently includes **`DirectResourceSearch`** — a standalone sidebar page for 
 | --- |
 | ![Settings UI](./site/public/images/settings-demo.png) |
 
-#### Mobile H5 Preview
+#### Mobile H5 Preview (`v2.4.0` Two-Row Cards + Container Queries)
 
-| Homepage Dashboard Widget | Mobile Search UI |
-| --- | --- |
-| ![Mobile Dashboard Widget](./site/public/images/mobile-dashboard-demo.png) | ![Mobile Search UI](./site/public/images/mobile-search-demo.png) |
+| Homepage Dashboard | Mobile Search (Two-Row Cards) | Mobile Downloads (Two-Row Cards) |
+| --- | --- | --- |
+| ![Mobile Dashboard Widget](./site/public/images/mobile-dashboard-demo.png) | ![Mobile Search UI](./site/public/images/mobile-search-demo.png) | ![Mobile Downloads UI](./site/public/images/mobile-downloads-demo.png) |
 
 ### What Problem It Solves
 

@@ -1,16 +1,16 @@
 <template>
   <v-card rounded="lg">
-    <v-card-title class="d-flex align-center justify-space-between">
-      <span>{{ tr('configTitle') }}</span>
+    <v-card-title class="d-flex flex-wrap align-center justify-space-between ga-2 py-3">
+      <span class="text-subtitle-1 font-weight-bold">{{ tr('configTitle') }}</span>
       <div class="d-flex align-center ga-2">
-        <v-btn size="x-small" variant="tonal" @click="toggleLocale">
+        <v-btn size="small" variant="tonal" min-height="36" @click="toggleLocale">
           {{ locale === 'zh' ? 'EN' : '中文' }}
         </v-btn>
-        <v-btn icon="mdi-close" variant="text" size="small" @click="$emit('close')" />
+        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="$emit('close')" />
       </div>
     </v-card-title>
     <v-divider />
-    <v-card-text>
+    <v-card-text class="drs-cfg-body">
       <v-alert type="info" variant="tonal" density="compact" class="mb-4">
         {{ tr('configNotice') }}
       </v-alert>
@@ -163,22 +163,21 @@
       </v-row>
 
       <v-row dense>
-        <v-col cols="4">
-          <v-text-field v-model.number="form.search_timeout" label="单源超时(s)" type="number" variant="outlined" density="comfortable" />
+        <v-col cols="12" sm="4">
+          <v-text-field v-model.number="form.search_timeout" :label="tr('timeoutLabel')" type="number" variant="outlined" density="comfortable" />
         </v-col>
-        <v-col cols="4">
-          <v-text-field v-model.number="form.search_budget" label="总时限(s)" type="number" variant="outlined" density="comfortable" />
+        <v-col cols="6" sm="4">
+          <v-text-field v-model.number="form.search_budget" :label="tr('budgetLabel')" type="number" variant="outlined" density="comfortable" />
         </v-col>
-        <v-col cols="4">
-          <v-text-field v-model.number="form.result_limit" label="单源条数上限" type="number" variant="outlined" density="comfortable" />
+        <v-col cols="6" sm="4">
+          <v-text-field v-model.number="form.result_limit" :label="tr('limitLabel')" type="number" variant="outlined" density="comfortable" />
         </v-col>
       </v-row>
     </v-card-text>
     <v-divider />
-    <v-card-actions>
-      <v-spacer />
-      <v-btn variant="text" @click="$emit('close')">{{ tr('cancel') }}</v-btn>
-      <v-btn color="primary" variant="flat" @click="save">{{ tr('configSaveBtn') }}</v-btn>
+    <v-card-actions class="d-flex flex-wrap justify-end ga-2 pa-3">
+      <v-btn variant="text" min-height="44" @click="$emit('close')">{{ tr('cancel') }}</v-btn>
+      <v-btn color="primary" variant="flat" min-height="44" @click="save">{{ tr('configSaveBtn') }}</v-btn>
     </v-card-actions>
   </v-card>
 </template>
@@ -272,3 +271,10 @@ function save() {
   })
 }
 </script>
+
+<style scoped>
+.drs-cfg-body {
+  max-block-size: min(72dvh, 640px);
+  overflow-y: auto;
+}
+</style>
