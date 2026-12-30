@@ -6,7 +6,7 @@
 """
 
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 _HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
 _KANA_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
@@ -110,5 +110,3 @@ def format_bytes(num: Any) -> str:
     return f"{val:.2f} TB"
 
 
-# Python 3.8+ Optional 兜底导入
-from typing import Optional  # noqa: E402
