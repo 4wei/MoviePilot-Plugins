@@ -104,7 +104,8 @@ class DirectResourceSearch(_PluginBase):
     plugin_icon = "search.png"
     plugin_version = "2.0.0"
     plugin_label = "站点"
-    plugin_author = "MoviePilot Community"
+    plugin_author = "4wei"
+    author_url = "https://github.com/4wei"
     plugin_config_prefix = "directresourcesearch_"
     plugin_order = 15
     auth_level = 1

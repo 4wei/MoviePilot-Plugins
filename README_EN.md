@@ -1,6 +1,6 @@
 # MoviePilot-Plugins
 
-[中文](./README.md)
+[中文](./README.md) | [Docs](https://4wei.github.io/MoviePilot-Plugins/en/)
 
 Third-party plugin repository following the MoviePilot V3 specification.
 
@@ -49,7 +49,7 @@ Key capabilities:
 Add this repository URL to MoviePilot's `PLUGIN_MARKET` environment variable (or Market Settings UI):
 
 ```text
-https://github.com/<your-username>/MoviePilot-Plugins
+https://github.com/4wei/MoviePilot-Plugins
 ```
 
 Refresh the marketplace and install **DirectResourceSearch**.

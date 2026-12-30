@@ -5,7 +5,7 @@
     "labels": "站点",
     "version": "2.0.0",
     "icon": "search.png",
-    "author": "MoviePilot Community",
+    "author": "4wei",
     "level": 1,
     "system_version": ">=3.3.0,<4.0.0",
     "release": true,

@@ -1,6 +1,6 @@
 # MoviePilot-Plugins
 
-[English](./README_EN.md)
+[English](./README_EN.md) | [文档站点](https://4wei.github.io/MoviePilot-Plugins/)
 
 基于 MoviePilot V3 规范维护的第三方插件仓库。
 
@@ -48,7 +48,7 @@ MoviePilot 默认流程面向“先识别 TMDB 影视信息 → 再搜种 → �
 在 MoviePilot 环境变量 `PLUGIN_MARKET`（或界面「插件市场 → 仓库设置」）中加入本仓库地址：
 
 ```text
-https://github.com/<your-username>/MoviePilot-Plugins
+https://github.com/4wei/MoviePilot-Plugins
 ```
 
 刷新插件市场后安装 **资源直搜（DirectResourceSearch）** 即可。
