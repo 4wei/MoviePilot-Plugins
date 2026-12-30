@@ -112,7 +112,7 @@ class DirectResourceSearch(_PluginBase):
     plugin_name = "资源直搜"
     plugin_desc = "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。"
     plugin_icon = "https://raw.githubusercontent.com/4wei/MoviePilot-Plugins/main/icons/DirectResourceSearch.png"
-    plugin_version = "2.2.0"
+    plugin_version = "2.3.0"
     plugin_label = "站点"
     plugin_author = "4wei"
     author_url = "https://github.com/4wei"
@@ -296,6 +296,25 @@ class DirectResourceSearch(_PluginBase):
     def get_page(self) -> List[dict]:
         """Vue 模式下详情页由远程 Page 组件渲染。"""
         return []
+
+    def get_dashboard_meta(self) -> Optional[List[Dict[str, str]]]:
+        """注册首页仪表板组件（方便手机与桌面端第一屏快速直达）。"""
+        if not self.get_state():
+            return None
+        return [{"key": "direct_search", "name": "资源直搜"}]
+
+    def get_dashboard(self, key: str = "", **kwargs) -> Optional[Tuple[Dict[str, Any], Dict[str, Any], Optional[List[dict]]]]:
+        """返回 Vue 仪表板组件布局与元数据配置。"""
+        if not self.get_state():
+            return None
+        cols = {"cols": 12, "md": 6}
+        attrs = {
+            "refresh": 30,
+            "border": True,
+            "title": "资源直搜",
+            "subtitle": "多源直搜与下载器状态",
+        }
+        return cols, attrs, None
 
     def get_api(self) -> List[Dict[str, Any]]:
         """注册供前端联邦组件与外部调用的 REST API。"""

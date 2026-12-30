@@ -41,7 +41,8 @@ Key capabilities:
 - Supports optional application-layer E2EE (`X25519 + HKDF-SHA256 + ChaCha20-Poly1305`) so keywords and download URLs are not sent in plaintext over plain HTTP LAN connections;
 - Built-in **Environment Check** and **Indexer Speed Test** dialogs using safe public probe keywords (default: `ubuntu`);
 - Built-in **3-Step Setup Wizard** for fast first-time configuration;
-- Registers **3 native MoviePilot V3 Agent tools** (`direct_preflight_check`, `direct_search_resources`, `direct_download_resource`) plus an optional Agent Skill package at [skills/direct-resource-search/SKILL.md](./skills/direct-resource-search/SKILL.md).
+- Registers **3 native MoviePilot V3 Agent tools** (`direct_preflight_check`, `direct_search_resources`, `direct_download_resource`) plus an optional Agent Skill package at [skills/direct-resource-search/SKILL.md](./skills/direct-resource-search/SKILL.md);
+- Includes a **Homepage Dashboard widget** (`./Dashboard`) for quick mobile/desktop access; see [Why & Comparison](https://4wei.github.io/MoviePilot-Plugins/en/why).
 
 ### What It Does Not Do
 

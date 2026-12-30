@@ -40,7 +40,8 @@ MoviePilot 默认流程面向“先识别 TMDB 影视信息 → 再搜种 → �
 - 页面内提供任务进度查看、暂停/恢复/汇报/查看文件列表，以及可选的「完成后自动移种留文件」规则；
 - 支持可选的应用层端到端加密（X25519 + HKDF-SHA256 + ChaCha20-Poly1305），在纯 HTTP 内网环境下避免搜索词与下载链接以明文传输；
 - 内置 **3 步新手配置向导**（一键填入 Jackett/Prowlarr 默认地址、选择下载器与目录、保存并实时自检）；
-- 注册 **3 个 MoviePilot V3 原生智能体工具**（`direct_preflight_check`、`direct_search_resources`、`direct_download_resource`），并随仓提供 [skills/direct-resource-search/SKILL.md](./skills/direct-resource-search/SKILL.md) 供 Antigravity / Claude Code / Cursor 等 AI 工具复用。
+- 注册 **3 个 MoviePilot V3 原生智能体工具**（`direct_preflight_check`、`direct_search_resources`、`direct_download_resource`），并随仓提供 [skills/direct-resource-search/SKILL.md](./skills/direct-resource-search/SKILL.md) 供 Antigravity / Claude Code / Cursor 等 AI 工具复用；
+- 提供 **首页仪表板卡片**（`./Dashboard`），方便手机端与桌面端第一屏查看状态并一键直达；方案对比与设计初衷见 [设计初衷与对比](https://4wei.github.io/MoviePilot-Plugins/why)。
 
 ### 它不做什么
 

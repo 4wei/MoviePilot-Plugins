@@ -215,7 +215,7 @@ def test_package_metadata_and_dist_assets():
     with open(os.path.join(REPO_ROOT, "package.v3.json"), "r", encoding="utf-8") as f:
         pkg = json.load(f)
     meta = pkg["DirectResourceSearch"]
-    assert meta["version"] == "2.2.0"
+    assert meta["version"] == "2.3.0"
     assert meta["system_version"] == ">=3.3.0,<4.0.0"
     assert os.path.isfile(os.path.join(PLUGIN_DIR, "dist/assets/remoteEntry.js"))
     skill_path = os.path.join(REPO_ROOT, "skills/direct-resource-search/SKILL.md")
@@ -244,7 +244,7 @@ def test_fresh_user_full_e2e_and_security_guards():
         mod = importlib.import_module("__init__")
         importlib.reload(mod)
         plugin = mod.DirectResourceSearch()
-        assert plugin.plugin_version == "2.2.0"
+        assert plugin.plugin_version == "2.3.0"
 
         # 1. Fresh empty user -> preflight flags missing indexer config
         plugin.init_plugin({})
@@ -276,6 +276,14 @@ def test_fresh_user_full_e2e_and_security_guards():
         pre2 = plugin.api_preflight()["data"]
         assert next(c for c in pre2["checks"] if c["id"] == "indexer")["status"] == "ok"
         assert next(c for c in pre2["checks"] if c["id"] == "downloader")["status"] == "ok"
+
+        # 4b. Homepage dashboard metadata contract
+        dmeta = plugin.get_dashboard_meta()
+        assert dmeta and dmeta[0]["key"] == "direct_search"
+        dcols, dattrs, dschema = plugin.get_dashboard("direct_search")
+        assert dcols["cols"] == 12
+        assert dattrs["title"] == "资源直搜"
+        assert dschema is None
 
         # 5. Encrypted search works (with E2EE round-trip)
         pub = plugin.api_crypto_pubkey()["data"]["pubkey"]

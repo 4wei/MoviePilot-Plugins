@@ -21,6 +21,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: '首页', link: '/' },
+          { text: '设计初衷', link: '/why' },
           { text: '安装', link: '/install' },
           { text: '配置', link: '/config' },
           { text: '安全说明', link: '/security' },
@@ -31,6 +32,7 @@ export default defineConfig({
             text: '使用指南',
             items: [
               { text: '概览', link: '/' },
+              { text: '设计初衷与对比', link: '/why' },
               { text: '安装与更新', link: '/install' },
               { text: '配置说明', link: '/config' },
               { text: '安全与隐私', link: '/security' },
@@ -47,6 +49,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: 'Home', link: '/en/' },
+          { text: 'Why', link: '/en/why' },
           { text: 'Install', link: '/en/install' },
           { text: 'Config', link: '/en/config' },
           { text: 'Security', link: '/en/security' },
@@ -57,6 +60,7 @@ export default defineConfig({
             text: 'Guide',
             items: [
               { text: 'Overview', link: '/en/' },
+              { text: 'Why & Comparison', link: '/en/why' },
               { text: 'Installation', link: '/en/install' },
               { text: 'Configuration', link: '/en/config' },
               { text: 'Security & Privacy', link: '/en/security' },
