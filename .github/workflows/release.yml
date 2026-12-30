@@ -1,0 +1,29 @@
+name: Release Plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.v3.json
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version and create release if missing
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("package.v3.json"))["DirectResourceSearch"]["version"])')
+          TAG="DirectResourceSearch_v${VERSION}"
+          echo "Checking tag: ${TAG}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists, skipping."
+            exit 0
+          fi
+          zip -r "${TAG}.zip" plugins.v3/directresourcesearch -x "*node_modules*" -x "*__pycache__*"
+          gh release create "${TAG}" "${TAG}.zip" --title "DirectResourceSearch v${VERSION}" --notes "Automated release from package.v3.json (${TAG})."
+        env:
+          GH_TOKEN: ${{ github.token }}

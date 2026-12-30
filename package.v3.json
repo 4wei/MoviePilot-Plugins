@@ -1,0 +1,19 @@
+{
+  "DirectResourceSearch": {
+    "name": "资源直搜",
+    "description": "独立侧栏页面直接搜索用户自配的 Jackett/Prowlarr 索引器，直推 qBittorrent/Transmission 并与影视整理链完全隔离，支持应用层端到端加密与环境自检。",
+    "labels": "站点",
+    "version": "2.0.0",
+    "icon": "search.png",
+    "author": "MoviePilot Community",
+    "level": 1,
+    "system_version": ">=3.3.0,<4.0.0",
+    "release": true,
+    "history": {
+      "v2.0.0": "开源通用版：全配置化脱敏、模块化重构、支持 Jackett/Prowlarr 双索引源与 qBittorrent/Transmission 多实例下载器、新增环境自检、索引器测速与中英双语界面。",
+      "v1.3.0": "新增自动移种留文件规则、中文优先与文件类型识别。",
+      "v1.2.0": "新增 X25519 + ChaCha20-Poly1305 应用层端到端加密。",
+      "v1.0.0": "初始版本：侧栏独立资源搜索与直推下载。"
+    }
+  }
+}

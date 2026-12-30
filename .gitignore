@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Node / Frontend
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# VitePress build & cache
+site/.vitepress/dist/
+site/.vitepress/cache/
+
+# Local config & secrets
+.env
+.env.*
+*.local
+secrets.*
+*backup*.json
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
