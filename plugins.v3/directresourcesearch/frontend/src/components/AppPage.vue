@@ -1,395 +1,428 @@
 <template>
-  <div ref="rootEl" class="drs-root" :class="{ 'drs-is-phone': isPhone, 'drs-is-compact': isCompact }">
-    <!-- Header Card -->
-    <v-card class="drs-section mb-3" rounded="lg" elevation="1">
-      <v-card-text class="drs-header">
-        <div class="drs-header-top">
-          <div class="drs-brand">
-            <v-avatar color="primary" variant="tonal" :size="isPhone ? 36 : 40" class="flex-shrink-0">
-              <v-icon icon="mdi-magnify" :size="isPhone ? 20 : 24" aria-hidden="true" />
-            </v-avatar>
-            <div class="drs-brand-text">
-              <div class="drs-title font-weight-bold">{{ tr('appTitle') }}</div>
-              <div v-if="!isPhone" class="text-caption text-medium-emphasis drs-subtitle">
-                {{ tr('appSubtitle') }}
+  <div
+    ref="rootEl"
+    class="drs-root"
+    :class="{ 'drs-is-phone': isPhone, 'drs-is-compact': isCompact }"
+    :lang="locale === 'zh' ? 'zh-Hans' : 'en'"
+  >
+    <!-- Unified Compact Shell Header -->
+    <header class="drs-panel drs-shell-header">
+      <div class="drs-header-main">
+        <div class="drs-brand">
+          <v-icon icon="mdi-magnify" size="18" class="drs-brand-mark" aria-hidden="true" />
+          <div class="drs-brand-copy">
+            <div class="drs-title-row">
+              <h1 class="drs-title">{{ tr('appTitle') }}</h1>
+              <div v-if="!isPhone" class="drs-status-inline drs-mono" :title="e2eeActive ? `X25519 + ChaCha20-Poly1305 · ${e2eeKeyId}` : ''">
+                <span class="drs-status-item">
+                  <span class="drs-dot" :class="e2eeActive ? 'drs-dot--ok' : 'drs-dot--warn'" />
+                  <span>{{ e2eeActive ? tr('statusE2eeShort') : tr('statusHttpShort') }}</span>
+                </span>
+                <span class="drs-sep">·</span>
+                <span class="drs-status-item">
+                  <span class="drs-dot" :class="status.indexer_configured ? 'drs-dot--ok' : 'drs-dot--err'" />
+                  <span>{{ status.indexers.length }} {{ tr('indexersUnit') }}</span>
+                </span>
+                <span class="drs-sep">·</span>
+                <span class="drs-status-item">
+                  <span class="drs-dot" :class="status.downloader_ok ? 'drs-dot--ok' : 'drs-dot--err'" />
+                  <span>{{ status.active_downloader || 'DL' }}</span>
+                </span>
               </div>
             </div>
           </div>
-
-          <div class="drs-header-actions">
-            <v-btn
-              size="small"
-              variant="tonal"
-              color="info"
-              prepend-icon="mdi-shield-check"
-              :aria-label="tr('envCheck')"
-              class="drs-tap-btn"
-              @click="openPreflight"
-            >
-              {{ isPhone ? tr('envCheckShort') : tr('envCheck') }}
-            </v-btn>
-            <v-btn
-              size="small"
-              variant="tonal"
-              prepend-icon="mdi-speedometer"
-              :aria-label="tr('speedTest')"
-              class="drs-tap-btn"
-              @click="openSpeedTest"
-            >
-              {{ isPhone ? tr('speedTestShort') : tr('speedTest') }}
-            </v-btn>
-            <v-btn
-              size="small"
-              variant="outlined"
-              :aria-label="locale === 'zh' ? 'Switch to English' : '切换中文'"
-              class="drs-tap-btn drs-lang-btn"
-              @click="toggleLocale"
-            >
-              {{ locale === 'zh' ? 'EN' : '中文' }}
-            </v-btn>
-          </div>
         </div>
 
-        <div class="drs-status-row">
-          <v-chip
-            size="small"
-            :color="e2eeActive ? 'success' : 'warning'"
-            variant="tonal"
-            :prepend-icon="e2eeActive ? 'mdi-lock-check' : 'mdi-lock-open-outline'"
-            :title="e2eeActive ? `X25519 + ChaCha20-Poly1305 · ${e2eeKeyId}` : ''"
+        <div class="drs-header-actions">
+          <button
+            type="button"
+            class="drs-ghost-btn"
+            :aria-label="tr('envCheck')"
+            @click="openPreflight"
           >
-            {{ isPhone ? (e2eeActive ? 'E2EE' : 'HTTP') : (e2eeActive ? tr('e2eeOn') : tr('e2eeOff')) }}
-          </v-chip>
-          <v-chip
-            size="small"
-            :color="status.indexer_configured ? 'success' : 'error'"
-            variant="tonal"
-            prepend-icon="mdi-radar"
+            <v-icon icon="mdi-shield-check-outline" size="16" aria-hidden="true" />
+            <span v-if="!isNarrowPhone">{{ isPhone ? tr('envCheckShort') : tr('envCheck') }}</span>
+          </button>
+          <button
+            type="button"
+            class="drs-ghost-btn"
+            :aria-label="tr('speedTest')"
+            @click="openSpeedTest"
           >
-            {{ (status.indexer_backend || 'jackett').toUpperCase() }} {{ status.indexers.length }} {{ tr('indexersUnit') }}
-          </v-chip>
-          <v-chip
-            size="small"
-            :color="status.downloader_ok ? 'success' : 'error'"
-            variant="tonal"
-            prepend-icon="mdi-download-network"
+            <v-icon icon="mdi-speedometer" size="16" aria-hidden="true" />
+            <span v-if="!isNarrowPhone">{{ isPhone ? tr('speedTestShort') : tr('speedTest') }}</span>
+          </button>
+          <button
+            type="button"
+            class="drs-ghost-btn drs-lang-btn drs-mono"
+            :aria-label="locale === 'zh' ? 'Switch to English' : '切换中文'"
+            @click="toggleLocale"
           >
-            {{ status.active_downloader || 'DL' }} {{ status.downloader_ok ? tr('downloaderOk') : tr('downloaderErr') }}
-          </v-chip>
+            {{ locale === 'zh' ? 'EN' : '中文' }}
+          </button>
         </div>
-      </v-card-text>
+      </div>
 
-      <v-divider />
+      <div v-if="isPhone" class="drs-status-mobile drs-mono">
+        <span class="drs-status-item">
+          <span class="drs-dot" :class="e2eeActive ? 'drs-dot--ok' : 'drs-dot--warn'" />
+          <span>{{ e2eeActive ? tr('statusE2eeShort') : tr('statusHttpShort') }}</span>
+        </span>
+        <span class="drs-sep">·</span>
+        <span class="drs-status-item">
+          <span class="drs-dot" :class="status.indexer_configured ? 'drs-dot--ok' : 'drs-dot--err'" />
+          <span>{{ status.indexers.length }} {{ tr('indexersUnit') }}</span>
+        </span>
+        <span class="drs-sep">·</span>
+        <span class="drs-status-item">
+          <span class="drs-dot" :class="status.downloader_ok ? 'drs-dot--ok' : 'drs-dot--err'" />
+          <span>{{ status.active_downloader || 'DL' }}</span>
+        </span>
+      </div>
 
-      <v-tabs
-        v-model="activeTab"
-        color="primary"
-        :grow="isPhone"
-        density="comfortable"
-        class="drs-tabs"
-      >
-        <v-tab value="search" class="drs-tab-item">
-          <v-icon v-if="!isNarrowPhone" icon="mdi-magnify" size="18" class="mr-1" aria-hidden="true" />
+      <nav class="drs-nav-tabs" role="tablist" :aria-label="tr('appTitle')">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'search'"
+          class="drs-nav-tab"
+          :class="{ 'is-active': activeTab === 'search' }"
+          @click="activeTab = 'search'"
+        >
+          <v-icon v-if="!isNarrowPhone" icon="mdi-magnify" size="16" aria-hidden="true" />
           <span>{{ tr('tabSearch') }}</span>
-        </v-tab>
-        <v-tab value="tasks" class="drs-tab-item">
-          <v-icon v-if="!isNarrowPhone" icon="mdi-download-multiple" size="18" class="mr-1" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'tasks'"
+          class="drs-nav-tab"
+          :class="{ 'is-active': activeTab === 'tasks' }"
+          @click="activeTab = 'tasks'"
+        >
+          <v-icon v-if="!isNarrowPhone" icon="mdi-download-outline" size="16" aria-hidden="true" />
           <span>{{ tr('tabTasks') }}</span>
-          <v-badge v-if="tasks.length > 0" :content="tasks.length" color="primary" inline class="ml-1" />
-        </v-tab>
-        <v-tab value="settings" class="drs-tab-item">
-          <v-icon v-if="!isNarrowPhone" icon="mdi-cog-outline" size="18" class="mr-1" aria-hidden="true" />
+          <span v-if="tasks.length > 0" class="drs-tab-count drs-mono">{{ tasks.length }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'settings'"
+          class="drs-nav-tab"
+          :class="{ 'is-active': activeTab === 'settings' }"
+          @click="activeTab = 'settings'"
+        >
+          <v-icon v-if="!isNarrowPhone" icon="mdi-cog-outline" size="16" aria-hidden="true" />
           <span>{{ tr('tabSettings') }}</span>
-        </v-tab>
-      </v-tabs>
-    </v-card>
+        </button>
+      </nav>
+    </header>
 
     <!-- Tab 1: Search -->
-    <div v-show="activeTab === 'search'" class="drs-tab-panel">
-      <!-- Search Controls -->
-      <v-card class="drs-section mb-3" rounded="lg" elevation="1">
-        <v-card-text class="drs-card-pad">
-          <div class="drs-search-bar">
-            <v-text-field
+    <section v-show="activeTab === 'search'" class="drs-tab-panel">
+      <!-- Compact Search & Filter Bar -->
+      <div class="drs-panel drs-search-panel">
+        <div class="drs-search-row">
+          <div class="drs-search-box">
+            <v-icon icon="mdi-magnify" size="18" class="drs-search-ico" aria-hidden="true" />
+            <input
               v-model="keyword"
-              :placeholder="isPhone ? tr('searchPlaceholder') : tr('searchPlaceholderLong')"
-              :aria-label="tr('searchAriaLabel')"
-              prepend-inner-icon="mdi-magnify"
-              variant="outlined"
-              density="default"
-              single-line
-              clearable
-              hide-details
+              type="search"
               inputmode="search"
               enterkeyhint="search"
-              class="drs-search-input"
+              class="drs-search-native"
+              :placeholder="isPhone ? tr('searchPlaceholder') : tr('searchPlaceholderLong')"
+              :aria-label="tr('searchAriaLabel')"
               @keyup.enter="doSearch"
             />
-            <div class="drs-search-params">
-              <v-select
-                v-model="sortBy"
-                :items="sortOptions"
-                item-title="title"
-                item-value="value"
-                :label="tr('sortLabel')"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                class="drs-param-field"
-              />
-              <v-text-field
-                v-model.number="minSeeders"
-                :label="tr('minSeeders')"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                class="drs-param-field"
-              />
-            </div>
-            <v-btn
-              color="primary"
-              size="large"
-              min-height="48"
-              :loading="searching"
-              prepend-icon="mdi-magnify"
-              class="drs-search-btn"
-              @click="doSearch"
+            <button
+              v-if="keyword"
+              type="button"
+              class="drs-clear-btn"
+              aria-label="Clear"
+              @click="keyword = ''"
             >
-              {{ tr('searchBtn') }}
-            </v-btn>
+              <v-icon icon="mdi-close" size="16" aria-hidden="true" />
+            </button>
           </div>
+          <button
+            type="button"
+            class="drs-primary-btn drs-search-submit"
+            :disabled="searching"
+            @click="doSearch"
+          >
+            <v-progress-circular v-if="searching" indeterminate size="16" width="2" />
+            <span v-else>{{ isPhone ? tr('searchBtnShort') : tr('searchBtn') }}</span>
+          </button>
+        </div>
 
-          <!-- Category & Chinese First -->
-          <div class="drs-filter-row mt-3">
-            <div class="drs-category-strip" role="group" :aria-label="tr('categoryLabel')">
-              <v-chip-group v-model="category" selected-class="text-primary" mandatory class="drs-chip-group">
-                <v-chip
-                  v-for="c in categories"
-                  :key="c.value"
-                  :value="c.value"
-                  size="small"
-                  filter
-                  variant="tonal"
-                  class="drs-chip-tap"
-                >
-                  {{ c.title }}
-                </v-chip>
-              </v-chip-group>
-            </div>
-            <v-switch
-              v-model="preferChinese"
-              :label="tr('preferChinese')"
-              color="success"
-              density="compact"
-              hide-details
-              class="flex-grow-0 flex-shrink-0"
-            />
-          </div>
+        <!-- Category Strip -->
+        <div class="drs-cat-bar" role="group" :aria-label="tr('categoryLabel')">
+          <button
+            v-for="c in categories"
+            :key="c.value"
+            type="button"
+            class="drs-cat-btn"
+            :class="{ 'is-active': category === c.value }"
+            @click="category = c.value"
+          >
+            {{ c.title }}
+          </button>
+        </div>
 
-          <!-- Indexer Picker & Local Filter -->
-          <div class="drs-secondary-row mt-2">
-            <div class="d-flex flex-wrap align-center ga-2">
-              <v-btn
-                size="small"
-                variant="tonal"
-                prepend-icon="mdi-tune"
-                class="drs-tap-btn"
-                @click="showIndexers = !showIndexers"
-              >
-                {{ tr('selectedIndexers') }} {{ selectedIndexers.length }} {{ tr('indexersUnit') }}
-              </v-btn>
-              <v-btn v-if="showIndexers" size="small" variant="text" class="drs-tap-btn" @click="selectAllIndexers">
-                {{ tr('selectAll') }}
-              </v-btn>
-              <v-btn v-if="showIndexers" size="small" variant="text" class="drs-tap-btn" @click="selectedIndexers = []">
-                {{ tr('selectNone') }}
-              </v-btn>
-            </div>
-            <v-text-field
-              v-if="results.length > 0"
+        <!-- Single-Line Filter Summary Bar -->
+        <div class="drs-filter-bar">
+          <button
+            type="button"
+            class="drs-filter-toggle"
+            :class="{ 'is-open': showFilters }"
+            :aria-expanded="showFilters"
+            @click="showFilters = !showFilters"
+          >
+            <v-icon icon="mdi-tune-variant" size="15" aria-hidden="true" />
+            <span class="drs-filter-label">{{ tr('filtersToggle') }}</span>
+            <span class="drs-filter-summary drs-mono">{{ filterSummaryText }}</span>
+            <span v-if="hasCustomFilters" class="drs-dot drs-dot--accent" aria-hidden="true" />
+            <v-icon :icon="showFilters ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16" class="drs-chev" aria-hidden="true" />
+          </button>
+
+          <div v-if="results.length > 0 && !isPhone" class="drs-local-box">
+            <v-icon icon="mdi-filter-outline" size="15" class="drs-search-ico" aria-hidden="true" />
+            <input
               v-model="localFilter"
+              type="search"
+              class="drs-local-native"
               :placeholder="tr('localFilterPlaceholder')"
               :aria-label="tr('localFilterPlaceholder')"
-              prepend-inner-icon="mdi-filter-outline"
-              variant="outlined"
-              density="compact"
-              clearable
-              hide-details
-              class="drs-local-filter"
             />
+            <button v-if="localFilter" type="button" class="drs-clear-btn" aria-label="Clear filter" @click="localFilter = ''">
+              <v-icon icon="mdi-close" size="14" aria-hidden="true" />
+            </button>
           </div>
+        </div>
 
-          <v-expand-transition>
-            <div v-if="showIndexers" class="drs-indexer-drawer mt-3 pt-3">
-              <div class="d-flex flex-wrap ga-2">
-                <v-chip
+        <!-- Host-CSS-Immune Filter Drawer -->
+        <div v-show="showFilters" class="drs-filter-drawer">
+            <div class="drs-filter-grid">
+              <div class="drs-field">
+                <label class="drs-field-label" for="drs-sort-select">{{ tr('sortLabel') }}</label>
+                <div class="drs-select-wrap">
+                  <select id="drs-sort-select" v-model="sortBy" class="drs-control drs-select">
+                    <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.title }}</option>
+                  </select>
+                  <v-icon icon="mdi-chevron-down" size="16" class="drs-select-chev" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div class="drs-field">
+                <label class="drs-field-label" for="drs-min-seeders">{{ tr('minSeedersShort') }}</label>
+                <input
+                  id="drs-min-seeders"
+                  v-model.number="minSeeders"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  class="drs-control drs-mono"
+                />
+              </div>
+
+              <div class="drs-field drs-field-toggle">
+                <span class="drs-field-label">{{ tr('preferChinese') }}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="preferChinese"
+                  class="drs-switch-pill"
+                  :class="{ 'is-on': preferChinese }"
+                  @click="preferChinese = !preferChinese"
+                >
+                  <span class="drs-switch-track"><span class="drs-switch-thumb" /></span>
+                  <span>{{ preferChinese ? (locale === 'zh' ? '已开启' : 'On') : (locale === 'zh' ? '已关闭' : 'Off') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="drs-indexer-section">
+              <div class="drs-indexer-head">
+                <span class="drs-field-label">
+                  {{ tr('selectedIndexers') }} <span class="drs-mono">{{ selectedIndexers.length }} / {{ status.indexers.length }}</span> {{ tr('indexersUnit') }}
+                </span>
+                <div class="d-flex align-center ga-2">
+                  <button type="button" class="drs-text-link" @click="selectAllIndexers">{{ tr('selectAll') }}</button>
+                  <span class="drs-sep">·</span>
+                  <button type="button" class="drs-text-link" @click="selectedIndexers = []">{{ tr('selectNone') }}</button>
+                </div>
+              </div>
+              <div v-if="status.indexers.length > 0" class="drs-idx-grid">
+                <button
                   v-for="idx in status.indexers"
                   :key="idx.id"
-                  size="small"
-                  :color="selectedIndexers.includes(idx.id) ? 'primary' : undefined"
-                  :variant="selectedIndexers.includes(idx.id) ? 'flat' : 'outlined'"
+                  type="button"
+                  class="drs-idx-tag"
+                  :class="{ 'is-selected': selectedIndexers.includes(idx.id) }"
                   @click="toggleIndexer(idx.id)"
                 >
                   {{ idx.name }}
-                </v-chip>
+                </button>
               </div>
             </div>
-          </v-expand-transition>
-        </v-card-text>
-      </v-card>
+        </div>
+      </div>
 
-      <!-- Search summary -->
-      <v-card v-if="searchMeta" class="drs-section mb-3" rounded="lg" variant="tonal">
-        <v-card-text class="drs-meta-bar">
-          <div class="text-body-2 drs-meta-text">
-            <strong>{{ searchMeta.keyword }}</strong> ·
-            {{ tr('hitSummary') }} <strong class="drs-mono">{{ searchMeta.raw_count }}</strong> ·
-            {{ tr('dedupSummary') }} <strong class="drs-mono">{{ filteredResults.length }}</strong> ·
-            {{ tr('elapsedSummary') }} <strong class="drs-mono">{{ (searchMeta.elapsed_ms / 1000).toFixed(1) }}s</strong>
+      <!-- Mobile Local Filter (only when results exist) -->
+      <div v-if="results.length > 0 && isPhone" class="drs-local-box drs-local-box--mobile">
+        <v-icon icon="mdi-filter-outline" size="15" class="drs-search-ico" aria-hidden="true" />
+        <input
+          v-model="localFilter"
+          type="search"
+          class="drs-local-native"
+          :placeholder="tr('localFilterPlaceholder')"
+          :aria-label="tr('localFilterPlaceholder')"
+        />
+        <button v-if="localFilter" type="button" class="drs-clear-btn" aria-label="Clear filter" @click="localFilter = ''">
+          <v-icon icon="mdi-close" size="14" aria-hidden="true" />
+        </button>
+      </div>
+
+      <!-- Search Meta & Type Filter Strip -->
+      <div v-if="searchMeta || results.length > 0" class="drs-results-toolbar">
+        <div v-if="searchMeta" class="drs-meta-row">
+          <div class="drs-meta-line drs-mono">
+            <strong class="drs-meta-kw">{{ searchMeta.keyword }}</strong>
+            <span class="drs-sep">·</span>
+            <span>{{ tr('hitSummary') }} {{ searchMeta.raw_count }}</span>
+            <span class="drs-sep">·</span>
+            <span>{{ tr('dedupSummary') }} {{ filteredResults.length }}</span>
+            <span class="drs-sep">·</span>
+            <span>{{ (searchMeta.elapsed_ms / 1000).toFixed(1) }}s</span>
           </div>
-          <div v-if="!isPhone" class="d-flex flex-wrap ga-1">
-            <v-chip
-              v-for="st in searchMeta.stats"
-              :key="st.id"
-              size="x-small"
-              :color="!st.ok ? 'error' : st.count > 0 ? 'success' : 'default'"
-              variant="tonal"
-            >
-              {{ st.name }}: {{ st.ok ? st.count : 'ERR' }} ({{ (st.ms / 1000).toFixed(1) }}s)
-            </v-chip>
-          </div>
-          <v-btn
-            v-else
-            size="small"
-            variant="text"
-            :append-icon="showStatsDetail ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          <button
+            type="button"
+            class="drs-text-link drs-mono"
             @click="showStatsDetail = !showStatsDetail"
           >
             {{ tr('expandStats') }} ({{ searchMeta.stats.length }})
-          </v-btn>
-        </v-card-text>
+            <v-icon :icon="showStatsDetail ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="14" aria-hidden="true" />
+          </button>
+        </div>
+
         <v-expand-transition>
-          <div v-if="isPhone && showStatsDetail" class="px-3 pb-3 d-flex flex-wrap ga-1">
-            <v-chip
-              v-for="st in searchMeta.stats"
+          <div v-show="showStatsDetail && searchMeta" class="drs-stats-detail drs-mono">
+            <span
+              v-for="st in (searchMeta?.stats || [])"
               :key="st.id"
-              size="x-small"
-              :color="!st.ok ? 'error' : st.count > 0 ? 'success' : 'default'"
-              variant="tonal"
+              class="drs-stat-chip"
+              :class="!st.ok ? 'is-err' : st.count > 0 ? 'is-ok' : ''"
             >
-              {{ st.name }}: {{ st.ok ? st.count : 'ERR' }} ({{ (st.ms / 1000).toFixed(1) }}s)
-            </v-chip>
+              <span class="drs-dot" :class="!st.ok ? 'drs-dot--err' : st.count > 0 ? 'drs-dot--ok' : 'drs-dot--muted'" />
+              {{ st.name }} {{ st.ok ? st.count : 'ERR' }} · {{ (st.ms / 1000).toFixed(1) }}s
+            </span>
           </div>
         </v-expand-transition>
-      </v-card>
 
-      <!-- File type & CN filters -->
-      <v-card v-if="results.length > 0" class="drs-section mb-3" rounded="lg" elevation="1">
-        <v-card-text class="drs-filter-row drs-card-pad-sm">
-          <div class="d-flex flex-wrap align-center ga-2">
-            <span class="text-caption text-medium-emphasis">{{ tr('typeLabel') }}</span>
-            <v-chip
+        <div v-if="results.length > 0" class="drs-type-bar">
+          <div class="drs-type-scroll">
+            <button
               v-for="ft in availableFileTypes"
               :key="ft.code"
-              size="small"
-              :color="fileTypeFilter === ft.code ? (ft.color || 'primary') : undefined"
-              :variant="fileTypeFilter === ft.code ? 'flat' : 'tonal'"
+              type="button"
+              class="drs-type-btn"
+              :class="{ 'is-active': fileTypeFilter === ft.code }"
               @click="fileTypeFilter = ft.code"
             >
-              {{ ft.label }} ({{ ft.count }})
-            </v-chip>
+              <span>{{ ft.label }}</span>
+              <span class="drs-type-cnt drs-mono">{{ ft.count }}</span>
+            </button>
           </div>
-          <v-chip
-            size="small"
-            :color="onlyChinese ? 'success' : undefined"
-            :variant="onlyChinese ? 'flat' : 'outlined'"
-            prepend-icon="mdi-translate"
-            class="flex-shrink-0"
+          <button
+            type="button"
+            class="drs-cn-toggle"
+            :class="{ 'is-active': onlyChinese }"
             @click="onlyChinese = !onlyChinese"
           >
-            {{ tr('onlyChinese') }} ({{ chineseCount }})
-          </v-chip>
-        </v-card-text>
-      </v-card>
+            <span class="drs-dot" :class="onlyChinese ? 'drs-dot--ok' : 'drs-dot--muted'" />
+            <span>{{ tr('onlyChinese') }}</span>
+            <span class="drs-mono">{{ chineseCount }}</span>
+          </button>
+        </div>
+      </div>
 
-      <!-- Results: Loading / Compact 2-Row Cards / Wide Desktop Table / Empty -->
-      <v-card class="drs-section" rounded="lg" elevation="1">
-        <v-progress-linear v-if="searching" indeterminate color="primary" />
+      <!-- Results Panel -->
+      <div class="drs-panel drs-results-panel">
+        <v-progress-linear v-if="searching" indeterminate color="primary" height="2" />
 
-        <!-- Compact / H5 Mode: Two-Row Cards (Row 1 = Content, Row 2 = Actions) -->
-        <div v-if="filteredResults.length > 0 && isCompact" class="drs-card-list" role="region" :aria-label="tr('resultsRegionLabel')">
+        <!-- H5 / Compact Mode: Two-Row Instrument Cards -->
+        <div
+          v-if="filteredResults.length > 0 && isCompact"
+          class="drs-list"
+          role="region"
+          :aria-label="tr('resultsRegionLabel')"
+        >
           <article
             v-for="(item, i) in filteredResults"
             :key="item.infohash || (item.indexer_id + '-' + i)"
-            class="drs-item-card"
+            class="drs-row-card"
           >
-            <!-- Row 1: Data Content -->
-            <div class="drs-item-content">
+            <!-- Row 1: Title + Quiet Mono Metadata -->
+            <div class="drs-row-body">
               <div class="drs-item-title">{{ item.title }}</div>
-              <div class="drs-item-metrics drs-mono">
-                <span class="drs-metric-size">{{ item.size_text }}</span>
-                <v-chip
-                  size="x-small"
-                  :color="item.seeders >= 20 ? 'success' : item.seeders >= 5 ? 'warning' : 'default'"
-                  variant="tonal"
-                  class="font-weight-bold"
-                >
+              <div class="drs-meta-ruler drs-mono">
+                <span class="drs-size-val">{{ item.size_text }}</span>
+                <span class="drs-sep">·</span>
+                <span class="drs-seed-val" :class="seederClass(item.seeders)">
                   {{ item.seeders }} / {{ item.leechers }}
-                </v-chip>
-                <span v-if="item.pubdate" class="text-caption text-medium-emphasis">{{ item.pubdate }}</span>
+                </span>
+                <template v-if="item.pubdate">
+                  <span class="drs-sep">·</span>
+                  <span class="drs-muted">{{ item.pubdate }}</span>
+                </template>
+                <template v-if="item.sites && item.sites.length > 0">
+                  <span class="drs-sep">·</span>
+                  <span class="drs-muted">{{ item.sites.slice(0, 2).join(', ') }}</span>
+                </template>
+                <span class="drs-sep">·</span>
+                <span class="drs-muted">{{ item.is_magnet ? tr('badgeMagnet') : tr('badgeTorrent') }}</span>
               </div>
-              <div class="d-flex flex-wrap ga-1 mt-2">
-                <v-chip v-if="item.is_chinese" size="x-small" color="success" variant="flat">{{ tr('badgeChinese') }}</v-chip>
-                <v-chip
-                  v-if="item.file_type && item.file_type !== 'other'"
-                  size="x-small"
-                  :color="fileTypeColor(item.file_type)"
-                  variant="tonal"
-                >
-                  {{ fileTypeLabel(item.file_type) }}
-                </v-chip>
-                <v-chip v-for="site in item.sites" :key="site" size="x-small" color="primary" variant="tonal">{{ site }}</v-chip>
-                <v-chip size="x-small" variant="outlined">{{ item.is_magnet ? tr('badgeMagnet') : tr('badgeTorrent') }}</v-chip>
+              <div v-if="item.is_chinese || (item.file_type && item.file_type !== 'other')" class="drs-quiet-tags">
+                <span v-if="item.is_chinese" class="drs-tag drs-tag--ok">{{ tr('badgeChinese') }}</span>
+                <span v-if="item.file_type && item.file_type !== 'other'" class="drs-tag">{{ fileTypeLabel(item.file_type) }}</span>
               </div>
             </div>
 
-            <!-- Row 2: Action Bar (Full-Width Thumb Zone) -->
-            <div class="drs-item-actions">
-              <v-btn
-                color="primary"
-                variant="flat"
-                prepend-icon="mdi-download"
-                class="drs-primary-action"
+            <!-- Row 2: Full-Width Thumb-Zone Actions -->
+            <div class="drs-row-actions">
+              <button
+                type="button"
+                class="drs-primary-btn drs-row-primary"
                 @click="openDownloadDialog(item)"
               >
-                {{ tr('btnDownload') }}
-              </v-btn>
-              <v-btn
+                <v-icon icon="mdi-download" size="16" aria-hidden="true" />
+                <span>{{ tr('btnDownload') }}</span>
+              </button>
+              <button
                 v-if="item.magnet || item.download_url"
-                icon="mdi-content-copy"
-                variant="tonal"
+                type="button"
+                class="drs-icon-btn"
                 :aria-label="tr('btnCopy')"
-                class="drs-icon-action"
                 @click="copyText(item.magnet || item.download_url)"
-              />
-              <v-btn
+              >
+                <v-icon icon="mdi-content-copy" size="16" aria-hidden="true" />
+              </button>
+              <a
                 v-if="safeHttpUrl(item.details_url)"
-                icon="mdi-open-in-new"
-                variant="tonal"
+                class="drs-icon-btn"
                 :aria-label="tr('btnOpen')"
                 :href="safeHttpUrl(item.details_url)"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="drs-icon-action"
-              />
+              >
+                <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
+              </a>
             </div>
           </article>
         </div>
 
-        <!-- Desktop Mode: Sticky Semantic Table -->
+        <!-- Desktop Mode: Precision Semantic Table -->
         <div
           v-else-if="filteredResults.length > 0"
           class="drs-table-wrap"
@@ -401,54 +434,56 @@
             <thead>
               <tr>
                 <th>{{ tr('colTitle') }}</th>
-                <th class="text-right" style="width: 112px;">{{ tr('colSize') }}</th>
-                <th class="text-center" style="width: 112px;">{{ tr('colPeers') }}</th>
-                <th style="width: 140px;">{{ tr('colDate') }}</th>
-                <th class="text-right" style="width: 185px;">{{ tr('colActions') }}</th>
+                <th class="text-right" style="width: 108px;">{{ tr('colSize') }}</th>
+                <th class="text-right" style="width: 108px;">{{ tr('colPeers') }}</th>
+                <th style="width: 120px;">{{ tr('colDate') }}</th>
+                <th class="text-right" style="width: 168px;">{{ tr('colActions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(item, i) in filteredResults" :key="item.infohash || (item.indexer_id + '-' + i)">
-                <td class="py-3">
-                  <div class="text-body-2 font-weight-medium drs-item-title-desktop">{{ item.title }}</div>
-                  <div class="d-flex flex-wrap ga-1 mt-1">
-                    <v-chip v-if="item.is_chinese" size="x-small" color="success" variant="flat">{{ tr('badgeChinese') }}</v-chip>
-                    <v-chip v-if="item.file_type && item.file_type !== 'other'" size="x-small" :color="fileTypeColor(item.file_type)" variant="tonal">
-                      {{ fileTypeLabel(item.file_type) }}
-                    </v-chip>
-                    <v-chip v-for="site in item.sites" :key="site" size="x-small" color="primary" variant="tonal">{{ site }}</v-chip>
-                    <v-chip size="x-small" variant="outlined">{{ item.is_magnet ? tr('badgeMagnet') : tr('badgeTorrent') }}</v-chip>
+                <td>
+                  <div class="drs-item-title-desktop">{{ item.title }}</div>
+                  <div class="drs-meta-ruler-sm drs-mono">
+                    <span v-if="item.is_chinese" class="drs-tag drs-tag--ok">{{ tr('badgeChinese') }}</span>
+                    <span v-if="item.file_type && item.file_type !== 'other'" class="drs-tag">{{ fileTypeLabel(item.file_type) }}</span>
+                    <span v-for="site in item.sites" :key="site" class="drs-tag">{{ site }}</span>
+                    <span class="drs-muted">{{ item.is_magnet ? tr('badgeMagnet') : tr('badgeTorrent') }}</span>
                   </div>
                 </td>
-                <td class="text-right text-body-2 text-no-wrap drs-mono">{{ item.size_text }}</td>
-                <td class="text-center text-no-wrap drs-mono">
-                  <v-chip size="small" :color="item.seeders >= 20 ? 'success' : item.seeders >= 5 ? 'warning' : 'default'" variant="tonal" class="font-weight-bold">
+                <td class="text-right text-no-wrap drs-mono drs-size-val">{{ item.size_text }}</td>
+                <td class="text-right text-no-wrap drs-mono">
+                  <span class="drs-seed-val" :class="seederClass(item.seeders)">
                     {{ item.seeders }} / {{ item.leechers }}
-                  </v-chip>
+                  </span>
                 </td>
-                <td class="text-caption text-no-wrap drs-mono">{{ item.pubdate || '-' }}</td>
+                <td class="text-no-wrap drs-mono drs-muted">{{ item.pubdate || '—' }}</td>
                 <td class="text-right text-no-wrap">
-                  <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-download" class="mr-1" @click="openDownloadDialog(item)">
-                    {{ tr('btnDownload') }}
-                  </v-btn>
-                  <v-btn
-                    v-if="item.magnet || item.download_url"
-                    size="small"
-                    icon="mdi-content-copy"
-                    variant="text"
-                    :aria-label="tr('btnCopy')"
-                    @click="copyText(item.magnet || item.download_url)"
-                  />
-                  <v-btn
-                    v-if="safeHttpUrl(item.details_url)"
-                    size="small"
-                    icon="mdi-open-in-new"
-                    variant="text"
-                    :aria-label="tr('btnOpen')"
-                    :href="safeHttpUrl(item.details_url)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
+                  <div class="drs-table-actions">
+                    <button type="button" class="drs-primary-btn drs-btn-sm" @click="openDownloadDialog(item)">
+                      <v-icon icon="mdi-download" size="14" aria-hidden="true" />
+                      <span>{{ tr('btnDownload') }}</span>
+                    </button>
+                    <button
+                      v-if="item.magnet || item.download_url"
+                      type="button"
+                      class="drs-icon-btn drs-icon-btn--sm"
+                      :aria-label="tr('btnCopy')"
+                      @click="copyText(item.magnet || item.download_url)"
+                    >
+                      <v-icon icon="mdi-content-copy" size="15" aria-hidden="true" />
+                    </button>
+                    <a
+                      v-if="safeHttpUrl(item.details_url)"
+                      class="drs-icon-btn drs-icon-btn--sm"
+                      :aria-label="tr('btnOpen')"
+                      :href="safeHttpUrl(item.details_url)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <v-icon icon="mdi-open-in-new" size="15" aria-hidden="true" />
+                    </a>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -456,145 +491,194 @@
         </div>
 
         <!-- Empty State -->
-        <v-card-text v-else class="text-center py-10 px-4 text-medium-emphasis">
-          <v-icon :icon="searching ? 'mdi-loading' : 'mdi-database-search-outline'" size="48" class="mb-3" aria-hidden="true" />
-          <div v-if="!status.indexer_configured && !searching">
-            <div class="mb-4">{{ tr('notConfiguredHint') }}</div>
-            <div class="d-flex justify-center ga-2 flex-wrap">
-              <v-btn color="primary" variant="flat" min-height="44" prepend-icon="mdi-magic-staff" @click="openWizard">
+        <div v-else class="drs-empty">
+          <v-icon :icon="searching ? 'mdi-loading' : 'mdi-magnify'" size="28" class="drs-empty-ico" aria-hidden="true" />
+          <template v-if="!status.indexer_configured && !searching">
+            <div class="drs-empty-text">{{ tr('notConfiguredHint') }}</div>
+            <div class="drs-empty-actions">
+              <button type="button" class="drs-primary-btn" @click="openWizard">
                 {{ tr('setupWizard') }}
-              </v-btn>
-              <v-btn variant="tonal" min-height="44" prepend-icon="mdi-cog-outline" @click="activeTab = 'settings'">
+              </button>
+              <button type="button" class="drs-ghost-btn" @click="activeTab = 'settings'">
                 {{ tr('goSettings') }}
-              </v-btn>
+              </button>
             </div>
-          </div>
-          <div v-else-if="searching">{{ tr('searching') }}</div>
-          <div v-else>
-            <div class="mb-4">{{ tr('emptySearch') }}</div>
-            <div class="d-flex justify-center align-center flex-wrap ga-2">
-              <span class="text-caption">{{ tr('trySample') }}</span>
-              <v-chip v-for="sample in ['Ubuntu', 'LibreOffice', 'Python']" :key="sample" size="small" variant="outlined" @click="runSampleSearch(sample)">
+          </template>
+          <div v-else-if="searching" class="drs-empty-text">{{ tr('searching') }}</div>
+          <template v-else>
+            <div class="drs-empty-text">{{ tr('emptySearch') }}</div>
+            <div class="drs-sample-row">
+              <span class="drs-muted">{{ tr('trySample') }}</span>
+              <button
+                v-for="sample in ['Ubuntu', 'LibreOffice', 'Python']"
+                :key="sample"
+                type="button"
+                class="drs-sample-btn drs-mono"
+                @click="runSampleSearch(sample)"
+              >
                 {{ sample }}
-              </v-chip>
+              </button>
             </div>
-          </div>
-        </v-card-text>
-      </v-card>
-    </div>
+          </template>
+        </div>
+      </div>
+    </section>
 
     <!-- Tab 2: Downloader Management -->
-    <div v-show="activeTab === 'tasks'" class="drs-tab-panel">
-      <v-card class="drs-section" rounded="lg" elevation="1">
-        <v-card-text class="drs-card-pad">
-          <div class="drs-tasks-toolbar">
-            <div class="drs-tasks-filters">
-              <v-select
-                v-if="status.downloaders && status.downloaders.length > 0"
-                v-model="selectedDownloader"
-                :items="status.downloaders"
-                item-title="name"
-                item-value="name"
-                :label="tr('dlInstance')"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                class="drs-task-select"
-                @update:model-value="fetchTasks"
-              />
-              <v-select
-                v-model="taskTagFilter"
-                :items="taskTagOptions"
-                item-title="title"
-                item-value="value"
-                :label="tr('tasksTagFilter')"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                class="drs-task-select"
-                @update:model-value="fetchTasks"
-              />
+    <section v-show="activeTab === 'tasks'" class="drs-tab-panel">
+      <div class="drs-panel drs-tasks-panel">
+        <div class="drs-tasks-toolbar">
+          <div class="drs-tasks-selects">
+            <div v-if="status.downloaders && status.downloaders.length > 0" class="drs-field">
+              <label class="drs-field-label" for="drs-dl-select">{{ tr('dlInstance') }}</label>
+              <div class="drs-select-wrap">
+                <select id="drs-dl-select" v-model="selectedDownloader" class="drs-control drs-select" @change="fetchTasks">
+                  <option v-for="dl in status.downloaders" :key="dl.name" :value="dl.name">{{ dl.name }}</option>
+                </select>
+                <v-icon icon="mdi-chevron-down" size="16" class="drs-select-chev" aria-hidden="true" />
+              </div>
             </div>
-
-            <div class="drs-tasks-controls">
-              <v-chip size="small" color="info" variant="tonal" class="drs-mono">
-                ↓ {{ transfer.dl_speed_text }} · ↑ {{ transfer.up_speed_text }}
-              </v-chip>
-              <v-switch
-                v-model="autoRefreshTasks"
-                :label="tr('autoRefresh')"
-                color="primary"
-                density="compact"
-                hide-details
-                class="flex-grow-0"
-              />
-              <div class="drs-tasks-btns">
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  color="teal"
-                  prepend-icon="mdi-broom"
-                  :loading="cleaning"
-                  class="drs-tap-btn"
-                  @click="cleanupCompleted"
-                >
-                  {{ tr('cleanupNow') }}
-                </v-btn>
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  prepend-icon="mdi-refresh"
-                  :loading="loadingTasks"
-                  class="drs-tap-btn"
-                  @click="fetchTasks"
-                >
-                  {{ tr('refresh') }}
-                </v-btn>
+            <div class="drs-field">
+              <label class="drs-field-label" for="drs-tag-select">{{ tr('tasksTagFilter') }}</label>
+              <div class="drs-select-wrap">
+                <select id="drs-tag-select" v-model="taskTagFilter" class="drs-control drs-select" @change="fetchTasks">
+                  <option v-for="opt in taskTagOptions" :key="opt.value" :value="opt.value">{{ opt.title }}</option>
+                </select>
+                <v-icon icon="mdi-chevron-down" size="16" class="drs-select-chev" aria-hidden="true" />
               </div>
             </div>
           </div>
-        </v-card-text>
-        <v-divider />
 
-        <!-- Compact / H5 Mode: Two-Row Task Cards -->
-        <div v-if="tasks.length > 0 && isCompact" class="drs-card-list" role="region" :aria-label="tr('tasksRegionLabel')">
-          <article v-for="task in tasks" :key="task.hash" class="drs-item-card">
-            <!-- Row 1: Task Data -->
-            <div class="drs-item-content">
-              <div class="d-flex align-start justify-space-between ga-2 mb-2">
+          <div class="drs-tasks-meta-bar">
+            <div class="drs-speed-readout drs-mono">
+              <span>↓ {{ transfer.dl_speed_text }}</span>
+              <span class="drs-sep">·</span>
+              <span>↑ {{ transfer.up_speed_text }}</span>
+            </div>
+            <div class="drs-tasks-btns">
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="autoRefreshTasks"
+                class="drs-ghost-btn drs-btn-sm"
+                :class="{ 'is-active': autoRefreshTasks }"
+                @click="autoRefreshTasks = !autoRefreshTasks"
+              >
+                <span class="drs-dot" :class="autoRefreshTasks ? 'drs-dot--ok' : 'drs-dot--muted'" />
+                <span>{{ isPhone ? '5s' : tr('autoRefresh') }}</span>
+              </button>
+              <button
+                type="button"
+                class="drs-ghost-btn drs-btn-sm"
+                :disabled="cleaning"
+                @click="cleanupCompleted"
+              >
+                <v-icon icon="mdi-broom" size="15" aria-hidden="true" />
+                <span>{{ isPhone ? (locale === 'zh' ? '清理' : 'Clean') : tr('cleanupNow') }}</span>
+              </button>
+              <button
+                type="button"
+                class="drs-ghost-btn drs-btn-sm"
+                :disabled="loadingTasks"
+                :aria-label="tr('refresh')"
+                @click="fetchTasks"
+              >
+                <v-icon icon="mdi-refresh" size="15" aria-hidden="true" />
+                <span v-if="!isPhone">{{ tr('refresh') }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="drs-divider" />
+
+        <!-- H5 / Compact Mode: State-Aware Two-Row Task Cards -->
+        <div
+          v-if="tasks.length > 0 && isCompact"
+          class="drs-list"
+          role="region"
+          :aria-label="tr('tasksRegionLabel')"
+        >
+          <article v-for="task in tasks" :key="task.hash" class="drs-row-card">
+            <div class="drs-row-body">
+              <div class="drs-task-head">
                 <div class="drs-item-title flex-grow-1">{{ task.name }}</div>
-                <v-chip size="x-small" variant="tonal" class="flex-shrink-0">{{ task.state }}</v-chip>
+                <span class="drs-state-pill drs-mono">
+                  <span class="drs-dot" :class="taskStateDotClass(task.state)" />
+                  <span>{{ task.state }}</span>
+                </span>
               </div>
 
-              <div class="d-flex align-center ga-3 mb-2">
-                <v-progress-linear :model-value="task.progress" color="primary" height="8" rounded class="flex-grow-1" />
-                <span class="text-caption font-weight-bold drs-mono flex-shrink-0">{{ task.progress }}%</span>
+              <div class="drs-progress-row">
+                <div class="drs-progress-track">
+                  <div class="drs-progress-fill" :style="{ width: `${Math.min(100, Math.max(0, Number(task.progress || 0)))}%` }" />
+                </div>
+                <span class="drs-progress-pct drs-mono">{{ task.progress }}%</span>
               </div>
 
-              <div class="d-flex flex-wrap align-center ga-x-3 ga-y-1 text-caption text-medium-emphasis drs-mono">
-                <span>{{ task.size_text }}</span>
+              <div class="drs-meta-ruler drs-mono">
+                <span class="drs-size-val">{{ task.size_text }}</span>
+                <span class="drs-sep">·</span>
                 <span>↓ {{ task.dlspeed_text }}</span>
-                <span>↑ {{ task.upspeed_text }}</span>
+                <span class="drs-sep">·</span>
+                <span class="drs-muted">↑ {{ task.upspeed_text }}</span>
               </div>
-              <div class="text-caption text-medium-emphasis mt-1 drs-wrap-anywhere">
-                {{ task.save_path }}
+              <div class="drs-task-path drs-mono">
+                <span>{{ task.save_path }}</span>
                 <span v-if="task.tags"> · [{{ task.tags }}]</span>
               </div>
             </div>
 
-            <!-- Row 2: Task Action Bar -->
-            <div class="drs-task-actions">
-              <v-btn icon="mdi-pause" variant="tonal" :aria-label="tr('btnPause')" class="drs-task-act-btn" @click="taskAction('pause', task.hash)" />
-              <v-btn icon="mdi-play" variant="tonal" :aria-label="tr('btnResume')" class="drs-task-act-btn" @click="taskAction('resume', task.hash)" />
-              <v-btn icon="mdi-bullhorn" variant="tonal" :aria-label="tr('btnReannounce')" class="drs-task-act-btn" @click="taskAction('reannounce', task.hash)" />
-              <v-btn icon="mdi-file-tree" variant="tonal" :aria-label="tr('btnFiles')" class="drs-task-act-btn" @click="openFilesDialog(task)" />
-              <v-btn icon="mdi-tray-remove" variant="tonal" color="warning" :aria-label="tr('btnRemoveKeep')" class="drs-task-act-btn" @click="taskAction('delete', task.hash, false)" />
-              <v-btn icon="mdi-delete-forever" variant="tonal" color="error" :aria-label="tr('btnDeleteAll')" class="drs-task-act-btn" @click="openDeleteConfirm(task)" />
+            <!-- Row 2: Anti-Mis-Tap State-Aware Actions -->
+            <div class="drs-task-action-row">
+              <button
+                type="button"
+                class="drs-ghost-btn drs-task-main-btn"
+                @click="taskAction(isTaskPaused(task.state) ? 'resume' : 'pause', task.hash)"
+              >
+                <v-icon :icon="isTaskPaused(task.state) ? 'mdi-play' : 'mdi-pause'" size="16" aria-hidden="true" />
+                <span>{{ isTaskPaused(task.state) ? tr('btnResume') : tr('btnPause') }}</span>
+              </button>
+              <button
+                type="button"
+                class="drs-ghost-btn drs-task-sub-btn"
+                @click="openFilesDialog(task)"
+              >
+                <v-icon icon="mdi-file-tree-outline" size="16" aria-hidden="true" />
+                <span>{{ tr('btnFiles') }}</span>
+              </button>
+              <button
+                type="button"
+                class="drs-ghost-btn drs-task-sub-btn drs-btn-warn"
+                :aria-label="tr('btnRemoveKeep')"
+                @click="taskAction('delete', task.hash, false)"
+              >
+                <v-icon icon="mdi-tray-remove" size="16" aria-hidden="true" />
+                <span>{{ locale === 'zh' ? '移种' : 'Keep' }}</span>
+              </button>
+              <v-menu location="bottom end">
+                <template #activator="{ props: menuProps }">
+                  <button
+                    v-bind="menuProps"
+                    type="button"
+                    class="drs-icon-btn"
+                    :aria-label="tr('moreActions')"
+                  >
+                    <v-icon icon="mdi-dots-horizontal" size="18" aria-hidden="true" />
+                  </button>
+                </template>
+                <v-list density="compact" min-width="180">
+                  <v-list-item prepend-icon="mdi-bullhorn-outline" :title="tr('btnReannounce')" @click="taskAction('reannounce', task.hash)" />
+                  <v-list-item prepend-icon="mdi-tray-remove" :title="tr('btnRemoveKeep')" @click="taskAction('delete', task.hash, false)" />
+                  <v-divider class="my-1" />
+                  <v-list-item prepend-icon="mdi-delete-outline" class="text-error" :title="tr('btnDeleteAll')" @click="openDeleteConfirm(task)" />
+                </v-list>
+              </v-menu>
             </div>
           </article>
         </div>
 
-        <!-- Desktop Mode: Sticky Semantic Table -->
+        <!-- Desktop Mode: Precision Task Table -->
         <div
           v-else-if="tasks.length > 0"
           class="drs-table-wrap"
@@ -606,74 +690,133 @@
             <thead>
               <tr>
                 <th>{{ tr('colTaskName') }}</th>
-                <th style="width: 160px;">{{ tr('colProgress') }}</th>
-                <th style="width: 140px;">{{ tr('colSpeed') }}</th>
+                <th style="width: 168px;">{{ tr('colProgress') }}</th>
+                <th class="text-right" style="width: 156px;">{{ tr('colSpeed') }}</th>
                 <th style="width: 120px;">{{ tr('colState') }}</th>
-                <th class="text-right" style="width: 220px;">{{ tr('colActions') }}</th>
+                <th class="text-right" style="width: 210px;">{{ tr('colActions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="task in tasks" :key="task.hash">
-                <td class="py-3">
-                  <div class="text-body-2 font-weight-medium drs-item-title-desktop">{{ task.name }}</div>
-                  <div class="text-caption text-medium-emphasis drs-wrap-anywhere">
+                <td>
+                  <div class="drs-item-title-desktop">{{ task.name }}</div>
+                  <div class="drs-task-path drs-mono">
                     {{ task.size_text }} · {{ task.save_path }}
                     <span v-if="task.tags"> · [{{ task.tags }}]</span>
                   </div>
                 </td>
                 <td>
-                  <v-progress-linear :model-value="task.progress" color="primary" height="8" rounded />
-                  <div class="text-caption mt-1 drs-mono">{{ task.progress }}%</div>
+                  <div class="drs-progress-row">
+                    <div class="drs-progress-track">
+                      <div class="drs-progress-fill" :style="{ width: `${Math.min(100, Math.max(0, Number(task.progress || 0)))}%` }" />
+                    </div>
+                    <span class="drs-progress-pct drs-mono">{{ task.progress }}%</span>
+                  </div>
                 </td>
-                <td class="text-caption drs-mono">
-                  <div>↓ {{ task.dlspeed_text }}</div>
-                  <div>↑ {{ task.upspeed_text }}</div>
+                <td class="text-right text-no-wrap drs-mono">
+                  <div class="drs-size-val">↓ {{ task.dlspeed_text }}</div>
+                  <div class="drs-muted drs-text-xs">↑ {{ task.upspeed_text }}</div>
                 </td>
-                <td><v-chip size="x-small" variant="tonal">{{ task.state }}</v-chip></td>
+                <td>
+                  <span class="drs-state-pill drs-mono">
+                    <span class="drs-dot" :class="taskStateDotClass(task.state)" />
+                    <span>{{ task.state }}</span>
+                  </span>
+                </td>
                 <td class="text-right text-no-wrap">
-                  <v-btn icon="mdi-pause" size="x-small" variant="text" :aria-label="tr('btnPause')" @click="taskAction('pause', task.hash)" />
-                  <v-btn icon="mdi-play" size="x-small" variant="text" :aria-label="tr('btnResume')" @click="taskAction('resume', task.hash)" />
-                  <v-btn icon="mdi-bullhorn" size="x-small" variant="text" :aria-label="tr('btnReannounce')" @click="taskAction('reannounce', task.hash)" />
-                  <v-btn icon="mdi-file-tree" size="x-small" variant="text" :aria-label="tr('btnFiles')" @click="openFilesDialog(task)" />
-                  <v-btn icon="mdi-tray-remove" size="x-small" variant="text" color="warning" :aria-label="tr('btnRemoveKeep')" @click="taskAction('delete', task.hash, false)" />
-                  <v-btn icon="mdi-delete-forever" size="x-small" variant="text" color="error" :aria-label="tr('btnDeleteAll')" @click="openDeleteConfirm(task)" />
+                  <div class="drs-table-actions">
+                    <button
+                      type="button"
+                      class="drs-icon-btn drs-icon-btn--sm"
+                      :aria-label="isTaskPaused(task.state) ? tr('btnResume') : tr('btnPause')"
+                      :title="isTaskPaused(task.state) ? tr('btnResume') : tr('btnPause')"
+                      @click="taskAction(isTaskPaused(task.state) ? 'resume' : 'pause', task.hash)"
+                    >
+                      <v-icon :icon="isTaskPaused(task.state) ? 'mdi-play' : 'mdi-pause'" size="15" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="drs-icon-btn drs-icon-btn--sm"
+                      :aria-label="tr('btnFiles')"
+                      :title="tr('btnFiles')"
+                      @click="openFilesDialog(task)"
+                    >
+                      <v-icon icon="mdi-file-tree-outline" size="15" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="drs-icon-btn drs-icon-btn--sm drs-btn-warn"
+                      :aria-label="tr('btnRemoveKeep')"
+                      :title="tr('btnRemoveKeep')"
+                      @click="taskAction('delete', task.hash, false)"
+                    >
+                      <v-icon icon="mdi-tray-remove" size="15" aria-hidden="true" />
+                    </button>
+                    <v-menu location="bottom end">
+                      <template #activator="{ props: menuProps }">
+                        <button
+                          v-bind="menuProps"
+                          type="button"
+                          class="drs-icon-btn drs-icon-btn--sm"
+                          :aria-label="tr('moreActions')"
+                        >
+                          <v-icon icon="mdi-dots-horizontal" size="16" aria-hidden="true" />
+                        </button>
+                      </template>
+                      <v-list density="compact" min-width="180">
+                        <v-list-item prepend-icon="mdi-bullhorn-outline" :title="tr('btnReannounce')" @click="taskAction('reannounce', task.hash)" />
+                        <v-list-item prepend-icon="mdi-tray-remove" :title="tr('btnRemoveKeep')" @click="taskAction('delete', task.hash, false)" />
+                        <v-divider class="my-1" />
+                        <v-list-item prepend-icon="mdi-delete-outline" class="text-error" :title="tr('btnDeleteAll')" @click="openDeleteConfirm(task)" />
+                      </v-list>
+                    </v-menu>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <v-card-text v-else class="text-center py-10 text-medium-emphasis">{{ tr('emptyTasks') }}</v-card-text>
-      </v-card>
-    </div>
+        <div v-else class="drs-empty">
+          <v-icon icon="mdi-download-off-outline" size="28" class="drs-empty-ico" aria-hidden="true" />
+          <div class="drs-empty-text">{{ tr('emptyTasks') }}</div>
+        </div>
+      </div>
+    </section>
 
     <!-- Tab 3: Integrated Settings -->
-    <div v-show="activeTab === 'settings'" class="drs-tab-panel">
-      <v-card class="drs-section" rounded="lg" elevation="1">
-        <v-card-title class="drs-settings-header">
-          <div class="d-flex align-center ga-2">
-            <v-icon icon="mdi-cog-outline" color="primary" aria-hidden="true" />
-            <span class="text-subtitle-1 font-weight-bold text-wrap">{{ tr('settingsTitle') }}</span>
+    <section v-show="activeTab === 'settings'" class="drs-tab-panel">
+      <div class="drs-panel">
+        <div class="drs-settings-header">
+          <div class="d-flex align-center ga-2 min-w-0">
+            <v-icon icon="mdi-cog-outline" size="18" class="drs-muted" aria-hidden="true" />
+            <span class="drs-section-title">{{ tr('settingsTitle') }}</span>
           </div>
           <div class="drs-settings-actions">
-            <v-btn variant="tonal" size="small" prepend-icon="mdi-sync" :loading="syncingSources" class="drs-tap-btn" @click="syncSources">
-              {{ isPhone ? tr('syncSourcesShort') : tr('syncSourcesBtn') }}
-            </v-btn>
-            <v-btn variant="tonal" size="small" prepend-icon="mdi-magic-staff" class="drs-tap-btn" @click="openWizard">
-              {{ tr('setupWizard') }}
-            </v-btn>
-            <v-btn color="primary" size="small" variant="flat" prepend-icon="mdi-content-save" :loading="savingConfig" class="drs-tap-btn" @click="saveConfig">
-              {{ tr('saveApplyBtn') }}
-            </v-btn>
+            <button type="button" class="drs-ghost-btn drs-btn-sm" :disabled="syncingSources" @click="syncSources">
+              <v-icon icon="mdi-sync" size="15" aria-hidden="true" />
+              <span>{{ isPhone ? tr('syncSourcesShort') : tr('syncSourcesBtn') }}</span>
+            </button>
+            <button type="button" class="drs-ghost-btn drs-btn-sm" @click="openWizard">
+              <v-icon icon="mdi-magic-staff" size="15" aria-hidden="true" />
+              <span>{{ tr('setupWizard') }}</span>
+            </button>
+            <button type="button" class="drs-primary-btn drs-btn-sm" :disabled="savingConfig" @click="saveConfig">
+              <v-icon icon="mdi-content-save-outline" size="15" aria-hidden="true" />
+              <span>{{ tr('saveApplyBtn') }}</span>
+            </button>
           </div>
-        </v-card-title>
-        <v-divider />
-        <v-card-text class="drs-card-pad">
-          <v-alert type="info" variant="tonal" density="compact" class="mb-4">
-            {{ tr('configNotice') }}
-          </v-alert>
+        </div>
 
-          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionIndexer') }}</div>
+        <div class="drs-divider" />
+
+        <div class="drs-settings-body">
+          <div class="drs-notice mb-4">
+            <v-icon icon="mdi-information-outline" size="16" class="drs-muted flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{{ tr('configNotice') }}</span>
+          </div>
+
+          <div class="drs-group-heading">{{ tr('sectionIndexer') }}</div>
           <v-row dense>
             <v-col cols="12" md="4">
               <v-select
@@ -734,8 +877,8 @@
             </v-col>
           </v-row>
 
-          <v-divider class="my-4" />
-          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionDownloader') }}</div>
+          <div class="drs-divider my-4" />
+          <div class="drs-group-heading">{{ tr('sectionDownloader') }}</div>
           <v-row dense>
             <v-col cols="12" md="4" class="pb-3">
               <v-select
@@ -770,17 +913,17 @@
             </v-col>
           </v-row>
 
-          <v-divider class="my-4" />
-          <div class="text-subtitle-2 font-weight-bold mb-2">{{ tr('sectionSecurity') }}</div>
+          <div class="drs-divider my-4" />
+          <div class="drs-group-heading">{{ tr('sectionSecurity') }}</div>
           <v-row dense>
             <v-col cols="12" md="4">
-              <v-switch v-model="cfgForm.enable_e2ee" :label="tr('configE2EE')" color="success" density="compact" hide-details />
+              <v-switch v-model="cfgForm.enable_e2ee" :label="tr('configE2EE')" color="primary" density="compact" hide-details />
             </v-col>
             <v-col cols="12" md="4">
-              <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="teal" density="compact" hide-details />
+              <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="primary" density="compact" hide-details />
             </v-col>
             <v-col cols="12" md="4">
-              <v-switch v-model="cfgForm.prefer_chinese_default" :label="tr('configPreferCn')" color="info" density="compact" hide-details />
+              <v-switch v-model="cfgForm.prefer_chinese_default" :label="tr('configPreferCn')" color="primary" density="compact" hide-details />
             </v-col>
             <v-col cols="12" sm="6" md="3" class="mt-2">
               <v-select v-model="cfgForm.default_sort" :items="sortOptions" item-title="title" item-value="value" :label="tr('sortLabel')" variant="outlined" density="comfortable" />
@@ -795,38 +938,38 @@
               <v-text-field v-model.number="cfgForm.result_limit" :label="tr('limitLabel')" type="number" variant="outlined" density="comfortable" />
             </v-col>
           </v-row>
-        </v-card-text>
-        <v-divider />
-        <v-card-actions class="drs-settings-footer">
-          <v-btn variant="tonal" color="info" prepend-icon="mdi-shield-check" class="drs-tap-btn" @click="openPreflight">
-            {{ tr('envCheck') }}
-          </v-btn>
-          <v-spacer v-if="!isPhone" />
-          <v-btn
-            color="primary"
-            variant="flat"
-            min-height="44"
-            :block="isPhone"
-            prepend-icon="mdi-content-save"
-            :loading="savingConfig"
+        </div>
+
+        <div class="drs-divider" />
+        <div class="drs-settings-footer">
+          <button type="button" class="drs-ghost-btn" @click="openPreflight">
+            <v-icon icon="mdi-shield-check-outline" size="16" aria-hidden="true" />
+            <span>{{ tr('envCheck') }}</span>
+          </button>
+          <button
+            type="button"
+            class="drs-primary-btn"
+            :class="{ 'w-100': isPhone }"
+            :disabled="savingConfig"
             @click="saveConfig"
           >
-            {{ tr('saveApplyBtn') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </div>
+            <v-icon icon="mdi-content-save-outline" size="16" aria-hidden="true" />
+            <span>{{ tr('saveApplyBtn') }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
 
     <!-- Download Dialog -->
     <v-dialog v-model="downloadDialog" :fullscreen="isPhone" max-width="560" scrollable>
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="d-flex align-center justify-space-between py-3">
-          <span class="text-subtitle-1 font-weight-bold text-wrap">{{ tr('dlDialogTitle') }}</span>
+        <v-card-title class="d-flex align-center justify-space-between py-3 px-4">
+          <span class="drs-dialog-title">{{ tr('dlDialogTitle') }}</span>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="downloadDialog = false" />
         </v-card-title>
         <v-divider />
         <v-card-text class="drs-dialog-body">
-          <div class="text-body-2 font-weight-medium mb-3 drs-wrap-anywhere">{{ downloadTarget?.title }}</div>
+          <div class="drs-item-title mb-3 drs-wrap-anywhere">{{ downloadTarget?.title }}</div>
           <v-select
             v-if="status.downloaders && status.downloaders.length > 0"
             v-model="downloadForm.downloader"
@@ -863,15 +1006,15 @@
             </v-col>
           </v-row>
           <div class="d-flex flex-wrap ga-4 mt-2">
-            <v-switch v-model="downloadForm.paused" :label="tr('pausedStart')" density="compact" hide-details />
-            <v-switch v-model="downloadForm.sequential" :label="tr('sequential')" density="compact" hide-details />
+            <v-switch v-model="downloadForm.paused" :label="tr('pausedStart')" color="primary" density="compact" hide-details />
+            <v-switch v-model="downloadForm.sequential" :label="tr('sequential')" color="primary" density="compact" hide-details />
           </div>
         </v-card-text>
         <v-divider />
         <v-card-actions class="drs-dialog-footer">
-          <v-btn variant="text" min-height="44" @click="downloadDialog = false">{{ tr('cancel') }}</v-btn>
+          <v-btn variant="text" min-height="40" @click="downloadDialog = false">{{ tr('cancel') }}</v-btn>
           <v-spacer />
-          <v-btn color="primary" variant="flat" min-height="44" :loading="submittingDownload" @click="submitDownload">
+          <v-btn color="primary" variant="flat" min-height="40" :loading="submittingDownload" @click="submitDownload">
             {{ tr('confirmDownload') }}
           </v-btn>
         </v-card-actions>
@@ -881,16 +1024,16 @@
     <!-- Delete-with-files Confirmation Dialog -->
     <v-dialog v-model="deleteConfirmDialog" max-width="460">
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="text-error text-subtitle-1 font-weight-bold">{{ tr('confirmDeleteTitle') }}</v-card-title>
+        <v-card-title class="text-error drs-dialog-title py-3 px-4">{{ tr('confirmDeleteTitle') }}</v-card-title>
         <v-divider />
         <v-card-text class="drs-dialog-body">
           <div class="mb-2">{{ tr('confirmDeleteBody') }}</div>
-          <div class="text-body-2 font-weight-bold drs-wrap-anywhere">{{ deleteConfirmTask?.name }}</div>
+          <div class="text-body-2 font-weight-medium drs-wrap-anywhere">{{ deleteConfirmTask?.name }}</div>
         </v-card-text>
         <v-card-actions class="drs-dialog-footer">
-          <v-btn variant="text" min-height="44" @click="deleteConfirmDialog = false">{{ tr('cancel') }}</v-btn>
+          <v-btn variant="text" min-height="40" @click="deleteConfirmDialog = false">{{ tr('cancel') }}</v-btn>
           <v-spacer />
-          <v-btn color="error" variant="flat" min-height="44" @click="confirmDeleteWithFiles">{{ tr('confirmDeleteBtn') }}</v-btn>
+          <v-btn color="error" variant="flat" min-height="40" @click="confirmDeleteWithFiles">{{ tr('confirmDeleteBtn') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -898,8 +1041,8 @@
     <!-- Files Dialog -->
     <v-dialog v-model="filesDialog" :fullscreen="isPhone" max-width="640" scrollable>
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="d-flex align-center justify-space-between py-3">
-          <span class="text-subtitle-1 font-weight-bold">{{ tr('filesTitle') }}</span>
+        <v-card-title class="d-flex align-center justify-space-between py-3 px-4">
+          <span class="drs-dialog-title">{{ tr('filesTitle') }}</span>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="filesDialog = false" />
         </v-card-title>
         <v-divider />
@@ -907,7 +1050,7 @@
           <div v-if="isPhone" class="drs-sublist">
             <div v-for="f in taskFiles" :key="f.index" class="drs-sublist-row">
               <div class="text-body-2 drs-wrap-anywhere">{{ f.name }}</div>
-              <div class="d-flex justify-space-between text-caption text-medium-emphasis drs-mono mt-1">
+              <div class="d-flex justify-space-between drs-muted drs-mono mt-1" style="font-size: 12px;">
                 <span>{{ f.size_text }}</span>
                 <span>{{ f.progress }}%</span>
               </div>
@@ -926,7 +1069,7 @@
         <v-divider />
         <v-card-actions class="drs-dialog-footer">
           <v-spacer />
-          <v-btn variant="tonal" min-height="44" @click="filesDialog = false">{{ tr('close') }}</v-btn>
+          <v-btn variant="tonal" min-height="40" @click="filesDialog = false">{{ tr('close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -934,34 +1077,34 @@
     <!-- Preflight Dialog -->
     <v-dialog v-model="preflightDialog" :fullscreen="isPhone" max-width="640" scrollable>
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="d-flex align-center justify-space-between py-3">
-          <span class="text-subtitle-1 font-weight-bold">{{ tr('preflightTitle') }}</span>
+        <v-card-title class="d-flex align-center justify-space-between py-3 px-4">
+          <span class="drs-dialog-title">{{ tr('preflightTitle') }}</span>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="preflightDialog = false" />
         </v-card-title>
         <v-divider />
         <v-card-text class="drs-dialog-body">
-          <div v-if="preflightLoading" class="text-center py-6">{{ tr('preflightRunning') }}</div>
-          <v-list v-else lines="two">
-            <v-list-item v-for="c in preflightChecks" :key="c.id">
-              <template #prepend>
-                <v-icon
-                  :icon="c.status === 'ok' ? 'mdi-check-circle' : c.status === 'warn' ? 'mdi-alert-circle' : 'mdi-close-circle'"
-                  :color="c.status === 'ok' ? 'success' : c.status === 'warn' ? 'warning' : 'error'"
+          <div v-if="preflightLoading" class="text-center py-6 drs-muted">{{ tr('preflightRunning') }}</div>
+          <div v-else class="drs-sublist">
+            <div v-for="c in preflightChecks" :key="c.id" class="drs-sublist-row">
+              <div class="d-flex align-center ga-2">
+                <span
+                  class="drs-dot"
+                  :class="c.status === 'ok' ? 'drs-dot--ok' : c.status === 'warn' ? 'drs-dot--warn' : 'drs-dot--err'"
                 />
-              </template>
-              <v-list-item-title class="font-weight-medium text-wrap">{{ c.title }}</v-list-item-title>
-              <v-list-item-subtitle class="text-wrap">
+                <span class="text-body-2 font-weight-medium">{{ c.title }}</span>
+              </div>
+              <div class="drs-muted mt-1" style="font-size: 13px; padding-left: 14px;">
                 {{ c.detail }}
-                <div v-if="c.hint" class="text-caption text-medium-emphasis mt-1">{{ c.hint }}</div>
-              </v-list-item-subtitle>
-            </v-list-item>
-          </v-list>
+                <div v-if="c.hint" class="mt-1" style="font-size: 12px; opacity: 0.85;">{{ c.hint }}</div>
+              </div>
+            </div>
+          </div>
         </v-card-text>
         <v-divider />
         <v-card-actions class="drs-dialog-footer">
-          <v-btn variant="tonal" min-height="44" :loading="preflightLoading" @click="runPreflight">{{ tr('preflightRerun') }}</v-btn>
+          <v-btn variant="tonal" min-height="40" :loading="preflightLoading" @click="runPreflight">{{ tr('preflightRerun') }}</v-btn>
           <v-spacer />
-          <v-btn variant="text" min-height="44" @click="preflightDialog = false">{{ tr('close') }}</v-btn>
+          <v-btn variant="text" min-height="40" @click="preflightDialog = false">{{ tr('close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -969,13 +1112,13 @@
     <!-- Speed Test Dialog -->
     <v-dialog v-model="speedDialog" :fullscreen="isPhone" max-width="680" scrollable>
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="d-flex align-center justify-space-between py-3">
-          <span class="text-subtitle-1 font-weight-bold">{{ tr('speedTestTitle') }}</span>
+        <v-card-title class="d-flex align-center justify-space-between py-3 px-4">
+          <span class="drs-dialog-title">{{ tr('speedTestTitle') }}</span>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="speedDialog = false" />
         </v-card-title>
         <v-divider />
         <v-card-text class="drs-dialog-body">
-          <div class="text-caption text-medium-emphasis mb-3">{{ tr('speedTestHint') }}</div>
+          <div class="drs-muted mb-3" style="font-size: 13px;">{{ tr('speedTestHint') }}</div>
           <div class="drs-speed-controls mb-3">
             <v-text-field v-model="probeKeyword" :label="tr('probeKeyword')" variant="outlined" density="compact" hide-details class="flex-grow-1" />
             <v-btn color="primary" min-height="40" :loading="speedLoading" @click="runSpeedTest">{{ tr('runSpeedTest') }}</v-btn>
@@ -984,11 +1127,12 @@
             <div v-for="s in speedResults" :key="s.id" class="drs-sublist-row">
               <div class="d-flex align-center justify-space-between ga-2">
                 <span class="text-body-2 font-weight-medium drs-wrap-anywhere">{{ s.name }}</span>
-                <v-chip size="x-small" :color="s.ok ? 'success' : 'error'" variant="tonal">
+                <span class="drs-state-pill drs-mono">
+                  <span class="drs-dot" :class="s.ok ? 'drs-dot--ok' : 'drs-dot--err'" />
                   {{ s.ok ? 'OK' : s.error || 'ERR' }}
-                </v-chip>
+                </span>
               </div>
-              <div class="text-caption text-medium-emphasis drs-mono mt-1">
+              <div class="drs-muted drs-mono mt-1" style="font-size: 12px;">
                 {{ tr('dedupSummary') }} {{ s.count }} · {{ s.ms }} ms
               </div>
             </div>
@@ -1006,9 +1150,10 @@
               <tr v-for="s in speedResults" :key="s.id">
                 <td>{{ s.name }}</td>
                 <td class="text-center">
-                  <v-chip size="x-small" :color="s.ok ? 'success' : 'error'" variant="tonal">
+                  <span class="drs-state-pill drs-mono">
+                    <span class="drs-dot" :class="s.ok ? 'drs-dot--ok' : 'drs-dot--err'" />
                     {{ s.ok ? 'OK' : s.error || 'ERR' }}
-                  </v-chip>
+                  </span>
                 </td>
                 <td class="text-right drs-mono">{{ s.count }}</td>
                 <td class="text-right drs-mono">{{ s.ms }} ms</td>
@@ -1018,7 +1163,7 @@
         </v-card-text>
         <v-divider />
         <v-card-actions class="drs-dialog-footer flex-wrap ga-2">
-          <v-btn v-if="speedResults.some((x) => x.ok)" color="success" variant="tonal" min-height="40" @click="applyHealthyIndexers">
+          <v-btn v-if="speedResults.some((x) => x.ok)" variant="tonal" min-height="40" @click="applyHealthyIndexers">
             {{ tr('applyHealthy') }}
           </v-btn>
           <v-btn v-if="speedResults.some((x) => x.ok)" color="primary" variant="tonal" min-height="40" @click="saveHealthyIndexers">
@@ -1033,29 +1178,26 @@
     <!-- 3-Step Setup Wizard Dialog -->
     <v-dialog v-model="wizardDialog" :fullscreen="isPhone" max-width="640" scrollable>
       <v-card rounded="lg" class="drs-dialog-card">
-        <v-card-title class="d-flex align-center justify-space-between py-3">
-          <div class="d-flex align-center ga-2">
-            <v-icon icon="mdi-magic-staff" color="primary" aria-hidden="true" />
-            <span class="text-subtitle-1 font-weight-bold">{{ tr('wizardTitle') }}</span>
-          </div>
+        <v-card-title class="d-flex align-center justify-space-between py-3 px-4">
+          <span class="drs-dialog-title">{{ tr('wizardTitle') }}</span>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="tr('close')" @click="wizardDialog = false" />
         </v-card-title>
         <v-divider />
         <v-card-text class="drs-dialog-body">
           <div class="d-flex flex-wrap ga-2 mb-4">
-            <v-chip size="small" :color="wizardStep === 1 ? 'primary' : wizardStep > 1 ? 'success' : undefined" :variant="wizardStep === 1 ? 'flat' : 'tonal'">
+            <span class="drs-tag" :class="wizardStep === 1 ? 'drs-tag--accent' : wizardStep > 1 ? 'drs-tag--ok' : ''">
               {{ tr('wizardStep1') }}
-            </v-chip>
-            <v-chip size="small" :color="wizardStep === 2 ? 'primary' : wizardStep > 2 ? 'success' : undefined" :variant="wizardStep === 2 ? 'flat' : 'tonal'">
+            </span>
+            <span class="drs-tag" :class="wizardStep === 2 ? 'drs-tag--accent' : wizardStep > 2 ? 'drs-tag--ok' : ''">
               {{ tr('wizardStep2') }}
-            </v-chip>
-            <v-chip size="small" :color="wizardStep === 3 ? 'primary' : undefined" :variant="wizardStep === 3 ? 'flat' : 'tonal'">
+            </span>
+            <span class="drs-tag" :class="wizardStep === 3 ? 'drs-tag--accent' : ''">
               {{ tr('wizardStep3') }}
-            </v-chip>
+            </span>
           </div>
 
           <div v-if="wizardStep === 1">
-            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep1Desc') }}</div>
+            <div class="drs-muted mb-3" style="font-size: 13px;">{{ tr('wizardStep1Desc') }}</div>
             <v-select v-model="cfgForm.indexer_backend" :items="backendItems" :label="tr('configIndexerBackend')" variant="outlined" density="comfortable" class="mb-2" />
             <template v-if="cfgForm.indexer_backend === 'jackett'">
               <div class="mb-2">
@@ -1078,41 +1220,35 @@
           </div>
 
           <div v-else-if="wizardStep === 2">
-            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep2Desc') }}</div>
+            <div class="drs-muted mb-3" style="font-size: 13px;">{{ tr('wizardStep2Desc') }}</div>
             <v-select v-model="cfgForm.downloader_name" :items="downloaderSelectItems" item-title="title" item-value="value" :label="tr('dlInstance')" variant="outlined" density="comfortable" class="mb-2" />
             <v-text-field v-model="cfgForm.default_save_path" :label="tr('savePath')" placeholder="/downloads/direct" variant="outlined" density="comfortable" class="mb-2" />
             <v-text-field v-model="cfgForm.default_tag" :label="tr('tagLabel')" variant="outlined" density="comfortable" class="mb-2" />
-            <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="teal" density="compact" hide-details />
+            <v-switch v-model="cfgForm.auto_remove_completed" :label="tr('configAutoRemove')" color="primary" density="compact" hide-details />
           </div>
 
           <div v-else>
-            <div class="text-body-2 text-medium-emphasis mb-3">{{ tr('wizardStep3Desc') }}</div>
-            <v-btn color="primary" variant="flat" min-height="44" prepend-icon="mdi-shield-check" :loading="savingConfig || preflightLoading" class="mb-3" @click="wizardSaveAndCheck">
+            <div class="drs-muted mb-3" style="font-size: 13px;">{{ tr('wizardStep3Desc') }}</div>
+            <v-btn color="primary" variant="flat" min-height="40" prepend-icon="mdi-shield-check-outline" :loading="savingConfig || preflightLoading" class="mb-3" @click="wizardSaveAndCheck">
               {{ tr('wizardSaveCheck') }}
             </v-btn>
-            <v-list v-if="preflightChecks.length > 0" lines="two" density="compact">
-              <v-list-item v-for="c in preflightChecks" :key="c.id">
-                <template #prepend>
-                  <v-icon
-                    :icon="c.status === 'ok' ? 'mdi-check-circle' : c.status === 'warn' ? 'mdi-alert-circle' : 'mdi-close-circle'"
-                    :color="c.status === 'ok' ? 'success' : c.status === 'warn' ? 'warning' : 'error'"
-                  />
-                </template>
-                <v-list-item-title class="font-weight-medium text-wrap">{{ c.title }}</v-list-item-title>
-                <v-list-item-subtitle class="text-wrap">
-                  {{ c.detail }}
-                  <div v-if="c.hint" class="text-caption text-medium-emphasis mt-1">{{ c.hint }}</div>
-                </v-list-item-subtitle>
-              </v-list-item>
-            </v-list>
+            <div v-if="preflightChecks.length > 0" class="drs-sublist">
+              <div v-for="c in preflightChecks" :key="c.id" class="drs-sublist-row">
+                <div class="d-flex align-center ga-2">
+                  <span class="drs-dot" :class="c.status === 'ok' ? 'drs-dot--ok' : c.status === 'warn' ? 'drs-dot--warn' : 'drs-dot--err'" />
+                  <span class="text-body-2 font-weight-medium">{{ c.title }}</span>
+                </div>
+                <div class="drs-muted mt-1" style="font-size: 12px; padding-left: 14px;">{{ c.detail }}</div>
+              </div>
+            </div>
           </div>
         </v-card-text>
         <v-divider />
         <v-card-actions class="drs-dialog-footer">
-          <v-btn v-if="wizardStep > 1" variant="text" min-height="44" @click="wizardStep -= 1">{{ tr('wizardBack') }}</v-btn>
+          <v-btn v-if="wizardStep > 1" variant="text" min-height="40" @click="wizardStep -= 1">{{ tr('wizardBack') }}</v-btn>
           <v-spacer />
-          <v-btn v-if="wizardStep < 3" color="primary" variant="flat" min-height="44" @click="wizardStep += 1">{{ tr('wizardNext') }}</v-btn>
-          <v-btn v-else color="success" variant="flat" min-height="44" @click="finishWizard">{{ tr('wizardDone') }}</v-btn>
+          <v-btn v-if="wizardStep < 3" color="primary" variant="flat" min-height="40" @click="wizardStep += 1">{{ tr('wizardNext') }}</v-btn>
+          <v-btn v-else color="primary" variant="flat" min-height="40" @click="finishWizard">{{ tr('wizardDone') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -1136,7 +1272,7 @@ const props = defineProps({
 const rootEl = ref(null)
 const containerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1024)
 const isPhone = computed(() => containerWidth.value < 600)
-const isNarrowPhone = computed(() => containerWidth.value < 380)
+const isNarrowPhone = computed(() => containerWidth.value < 350)
 const isCompact = computed(() => containerWidth.value < 820)
 let resizeObserver = null
 
@@ -1158,6 +1294,27 @@ function toggleLocale() {
 function safeHttpUrl(raw) {
   const s = String(raw || '').trim()
   return s.startsWith('http://') || s.startsWith('https://') ? s : ''
+}
+
+function isTaskPaused(state) {
+  const s = String(state || '').toLowerCase()
+  return s.includes('pause') || s.includes('stopped')
+}
+
+function taskStateDotClass(state) {
+  const s = String(state || '').toLowerCase()
+  if (s.includes('error') || s.includes('missing')) return 'drs-dot--err'
+  if (isTaskPaused(s)) return 'drs-dot--muted'
+  if (s.includes('stalled')) return 'drs-dot--warn'
+  if (s.includes('downloading') || s.includes('uploading') || s.includes('forced')) return 'drs-dot--ok'
+  return 'drs-dot--muted'
+}
+
+function seederClass(seeders) {
+  const n = Number(seeders || 0)
+  if (n >= 20) return 'is-high'
+  if (n >= 5) return 'is-mid'
+  return 'is-low'
 }
 
 const basePath = computed(() => `plugin/${props.pluginId}`)
@@ -1192,7 +1349,7 @@ const sortBy = ref('seeders')
 const minSeeders = ref(0)
 const preferChinese = ref(true)
 const selectedIndexers = ref([])
-const showIndexers = ref(false)
+const showFilters = ref(false)
 const showStatsDetail = ref(false)
 const searching = ref(false)
 const results = ref([])
@@ -1200,6 +1357,27 @@ const searchMeta = ref(null)
 const localFilter = ref('')
 const fileTypeFilter = ref('all')
 const onlyChinese = ref(false)
+
+const filterSummaryText = computed(() => {
+  const sortMap = {
+    seeders: tr('sortShortSeeders'),
+    size: tr('sortShortSize'),
+    pubdate: tr('sortShortDate'),
+  }
+  const parts = [sortMap[sortBy.value] || tr('sortShortSeeders')]
+  if (Number(minSeeders.value || 0) > 0) {
+    parts.push(`≥${Number(minSeeders.value)}`)
+  }
+  if (preferChinese.value) {
+    parts.push(locale.value === 'zh' ? '中文优先' : 'CN')
+  }
+  parts.push(`${selectedIndexers.value.length}${tr('indexersUnit')}`)
+  return parts.join(' · ')
+})
+
+const hasCustomFilters = computed(() => {
+  return sortBy.value !== 'seeders' || Number(minSeeders.value || 0) > 0 || !preferChinese.value
+})
 
 const availableDirs = ref([])
 const tasks = ref([])
@@ -1327,11 +1505,6 @@ function fileTypeLabel(code) {
   return tr(map[code] || 'typeOther')
 }
 
-function fileTypeColor(code) {
-  const map = { video: 'indigo', comic: 'deep-orange', ebook: 'brown', audio: 'purple', software: 'teal', game: 'pink', archive: 'blue-grey' }
-  return map[code] || 'default'
-}
-
 const chineseCount = computed(() => results.value.filter((x) => x.is_chinese).length)
 
 const availableFileTypes = computed(() => {
@@ -1340,9 +1513,9 @@ const availableFileTypes = computed(() => {
     const code = r.file_type || 'other'
     counts[code] = (counts[code] || 0) + 1
   }
-  const items = [{ code: 'all', label: tr('allTypes'), count: results.value.length, color: 'primary' }]
+  const items = [{ code: 'all', label: tr('allTypes'), count: results.value.length }]
   for (const [code, count] of Object.entries(counts)) {
-    items.push({ code, label: fileTypeLabel(code), count, color: fileTypeColor(code) })
+    items.push({ code, label: fileTypeLabel(code), count })
   }
   return items
 })
@@ -1496,6 +1669,7 @@ async function doSearch() {
   searching.value = true
   fileTypeFilter.value = 'all'
   showStatsDetail.value = false
+  showFilters.value = false
   try {
     const res = await postEncrypted('search', {
       keyword: keyword.value.trim(),
@@ -1757,24 +1931,53 @@ onUnmounted(() => {
 
 <style scoped>
 .drs-root {
+  --drs-surface: rgb(var(--v-theme-surface));
+  --drs-border: rgba(var(--v-theme-on-surface), 0.09);
+  --drs-border-strong: rgba(var(--v-theme-on-surface), 0.16);
+  --drs-raised: rgba(var(--v-theme-on-surface), 0.04);
+  --drs-hover: rgba(var(--v-theme-on-surface), 0.08);
+  --drs-fg: rgba(var(--v-theme-on-surface), 0.96);
+  --drs-fg-2: rgba(var(--v-theme-on-surface), 0.72);
+  --drs-fg-3: rgba(var(--v-theme-on-surface), 0.52);
+  --drs-accent: rgb(var(--v-theme-primary));
+  --drs-on-accent: rgb(var(--v-theme-on-primary));
+  --drs-accent-soft: rgba(var(--v-theme-primary), 0.12);
+  --drs-ok: #4cc38a;
+  --drs-warn: #d9a036;
+  --drs-err: #e5484d;
+  --drs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   container: drs-root / inline-size;
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
   padding: 12px;
+  padding-bottom: max(96px, calc(84px + env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  color: var(--drs-fg);
+  line-height: 1.55;
+  letter-spacing: 0;
+  line-break: strict;
   overflow-wrap: break-word;
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
-}
-
-.drs-section,
-.drs-tab-panel {
-  max-inline-size: 100%;
-  min-inline-size: 0;
 }
 
 .drs-mono {
+  font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.drs-muted {
+  color: var(--drs-fg-3);
+}
+
+.drs-text-xs {
+  font-size: 12px;
+}
+
+.drs-sep {
+  opacity: 0.38;
+  user-select: none;
 }
 
 .drs-wrap-anywhere {
@@ -1782,271 +1985,953 @@ onUnmounted(() => {
   word-break: break-word;
 }
 
-/* Header */
-.drs-header {
+.drs-divider {
+  block-size: 1px;
+  background: var(--drs-border);
+}
+
+/* Surface Panels */
+.drs-panel {
+  background: var(--drs-surface);
+  border: 1px solid var(--drs-border);
+  border-radius: 14px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.drs-tab-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 16px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
 
-.drs-header-top {
+/* Status Dots */
+.drs-dot {
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.drs-dot--ok { background: var(--drs-ok); }
+.drs-dot--warn { background: var(--drs-warn); }
+.drs-dot--err { background: var(--drs-err); }
+.drs-dot--accent { background: var(--drs-accent); }
+.drs-dot--muted { background: var(--drs-fg-3); opacity: 0.55; }
+
+/* Unified Compact Shell Header */
+.drs-shell-header {
+  margin-bottom: 12px;
+}
+
+.drs-header-main {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 16px;
   min-inline-size: 0;
 }
 
 .drs-brand {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
   min-inline-size: 0;
-  flex: 1 1 200px;
+  flex: 1 1 auto;
 }
 
-.drs-brand-text {
+.drs-brand-mark {
+  margin-top: 3px;
+  color: var(--drs-fg-2);
+  flex-shrink: 0;
+}
+
+.drs-brand-copy {
   min-inline-size: 0;
+}
+
+.drs-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .drs-title {
-  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
-  line-height: 1.25;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--drs-fg);
 }
 
-.drs-subtitle {
-  line-height: 1.35;
+.drs-status-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--drs-fg-3);
+}
+
+.drs-status-mobile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 10px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--drs-fg-3);
+}
+
+.drs-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .drs-header-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.drs-status-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.drs-tap-btn {
-  min-block-size: 36px;
-}
-
-@media (pointer: coarse) {
-  .drs-tap-btn {
-    min-block-size: 44px;
-  }
-}
-
-.drs-lang-btn {
-  min-inline-size: 48px;
-}
-
-.drs-tab-item {
-  min-block-size: 44px;
-  min-inline-size: 0;
-  padding-inline: 10px;
-}
-
-.drs-is-phone .drs-tab-item {
-  padding-inline: 6px;
-  font-size: 0.85rem;
-}
-
-/* Cards & spacing (8pt rhythm) */
-.drs-card-pad {
-  padding: 16px;
-}
-
-.drs-card-pad-sm {
-  padding: 12px 16px;
-}
-
-/* Search Bar (mobile-first: stacked full-width) */
-.drs-search-bar {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  align-items: center;
-}
-
-.drs-search-input {
-  inline-size: 100%;
-  min-inline-size: 0;
-}
-
-.drs-search-input :deep(.v-field) {
-  min-block-size: 48px;
-}
-
-.drs-search-params {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-.drs-param-field {
-  min-inline-size: 0;
-}
-
-.drs-search-btn {
-  inline-size: 100%;
-}
-
-/* Filter Rows */
-.drs-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-.drs-category-strip {
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.drs-chip-group {
-  flex-wrap: nowrap;
-}
-
-.drs-chip-tap {
+  gap: 6px;
   flex-shrink: 0;
 }
 
-.drs-secondary-row {
+/* Integrated Navigation Tabs */
+.drs-nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-top: 1px solid var(--drs-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.drs-nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.drs-nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--drs-fg-3);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms var(--drs-ease);
+}
+
+.drs-nav-tab:hover {
+  color: var(--drs-fg);
+}
+
+.drs-nav-tab.is-active {
+  color: var(--drs-fg);
+}
+
+.drs-nav-tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: var(--drs-accent);
+  border-radius: 2px 2px 0 0;
+}
+
+.drs-tab-count {
+  font-size: 12px;
+  color: var(--drs-fg-3);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--drs-raised);
+}
+
+.drs-nav-tab.is-active .drs-tab-count {
+  color: var(--drs-fg-2);
+}
+
+/* Buttons */
+.drs-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--drs-accent);
+  color: var(--drs-on-accent);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 140ms var(--drs-ease), transform 140ms var(--drs-ease);
+}
+
+.drs-primary-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.drs-primary-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.drs-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.drs-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 8px;
+  background: var(--drs-raised);
+  color: var(--drs-fg-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease), border-color 140ms var(--drs-ease), transform 140ms var(--drs-ease);
+}
+
+.drs-ghost-btn:hover:not(:disabled) {
+  background: var(--drs-hover);
+  color: var(--drs-fg);
+}
+
+.drs-ghost-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.drs-ghost-btn.is-active {
+  border-color: var(--drs-border-strong);
+  color: var(--drs-fg);
+  background: var(--drs-hover);
+}
+
+.drs-btn-sm {
+  min-block-size: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.drs-lang-btn {
+  min-inline-size: 36px;
+}
+
+.drs-btn-warn {
+  color: var(--drs-warn);
+}
+
+.drs-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  flex: 0 0 40px;
+  border: 1px solid var(--drs-border);
+  border-radius: 8px;
+  background: var(--drs-raised);
+  color: var(--drs-fg-2);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease), transform 140ms var(--drs-ease);
+}
+
+.drs-icon-btn:hover {
+  background: var(--drs-hover);
+  color: var(--drs-fg);
+}
+
+.drs-icon-btn:active {
+  transform: scale(0.96);
+}
+
+.drs-icon-btn--sm {
+  inline-size: 32px;
+  block-size: 32px;
+  flex: 0 0 32px;
+}
+
+.drs-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--drs-fg-3);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 140ms var(--drs-ease);
+}
+
+.drs-text-link:hover {
+  color: var(--drs-fg);
+}
+
+/* Search Panel */
+.drs-search-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.drs-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+
+.drs-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--drs-border-strong);
+  border-radius: 8px;
+  background: var(--drs-raised);
+  transition: border-color 140ms var(--drs-ease);
+}
+
+.drs-search-box:focus-within {
+  border-color: var(--drs-accent);
+}
+
+.drs-search-ico {
+  color: var(--drs-fg-3);
+  flex-shrink: 0;
+}
+
+.drs-search-native,
+.drs-local-native {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--drs-fg);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.drs-search-native::placeholder,
+.drs-local-native::placeholder {
+  color: var(--drs-fg-3);
+}
+
+.drs-search-native::-webkit-search-cancel-button,
+.drs-local-native::-webkit-search-cancel-button {
+  display: none;
+}
+
+.drs-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--drs-fg-3);
+  cursor: pointer;
+}
+
+.drs-clear-btn:hover {
+  color: var(--drs-fg);
+  background: var(--drs-hover);
+}
+
+.drs-search-submit {
+  flex: 0 0 auto;
+  min-block-size: 44px;
+  min-inline-size: 72px;
+}
+
+/* Category Strip */
+.drs-cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.drs-cat-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.drs-cat-btn {
+  flex: 0 0 auto;
+  min-block-size: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--drs-fg-3);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease), border-color 140ms var(--drs-ease);
+}
+
+.drs-cat-btn:hover {
+  color: var(--drs-fg);
+  background: var(--drs-raised);
+}
+
+.drs-cat-btn.is-active {
+  color: var(--drs-fg);
+  background: var(--drs-accent-soft);
+  border-color: rgba(var(--v-theme-primary), 0.35);
+}
+
+/* Filter Summary Bar */
+.drs-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--drs-border);
+}
+
+.drs-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  min-inline-size: 0;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--drs-fg-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease);
+}
+
+.drs-filter-toggle:hover,
+.drs-filter-toggle.is-open {
+  background: var(--drs-raised);
+  color: var(--drs-fg);
+}
+
+.drs-filter-label {
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.drs-filter-summary {
+  color: var(--drs-fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drs-chev {
+  color: var(--drs-fg-3);
+  flex-shrink: 0;
+}
+
+/* Local Filter Input */
+.drs-local-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 32px;
+  inline-size: 220px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 8px;
+  background: var(--drs-raised);
+}
+
+.drs-local-box:focus-within {
+  border-color: var(--drs-accent);
+}
+
+.drs-local-box--mobile {
+  inline-size: 100%;
+  block-size: 40px;
+}
+
+.drs-local-native {
+  font-size: 13px;
+}
+
+/* Host-CSS-Immune Filter Drawer & Custom Controls */
+.drs-filter-drawer {
+  padding: 12px;
+  border-top: 1px solid var(--drs-border);
+  background: rgba(var(--v-theme-on-surface), 0.02);
+}
+
+.drs-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.drs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-inline-size: 0;
 }
 
-.drs-local-filter {
+.drs-field-toggle {
+  grid-column: 1 / -1;
+}
+
+.drs-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--drs-fg-3);
+}
+
+.drs-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
   inline-size: 100%;
   min-inline-size: 0;
 }
 
-.drs-indexer-drawer {
-  border-top: 1px solid rgba(128, 128, 128, 0.22);
+.drs-control {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--drs-border-strong);
+  border-radius: 8px;
+  background: var(--drs-surface);
+  color: var(--drs-fg);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 140ms var(--drs-ease);
 }
 
-/* Meta Summary Bar */
-.drs-meta-bar {
+.drs-control:focus {
+  border-color: var(--drs-accent);
+}
+
+.drs-select {
+  padding-inline-end: 32px;
+  cursor: pointer;
+}
+
+.drs-select option {
+  background: var(--drs-surface);
+  color: var(--drs-fg);
+}
+
+.drs-select-chev {
+  position: absolute;
+  inset-inline-end: 10px;
+  pointer-events: none;
+  color: var(--drs-fg-3);
+}
+
+.drs-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-block-size: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border-strong);
+  border-radius: 8px;
+  background: var(--drs-surface);
+  color: var(--drs-fg-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms var(--drs-ease), color 140ms var(--drs-ease);
+}
+
+.drs-switch-pill.is-on {
+  border-color: rgba(76, 195, 138, 0.45);
+  color: var(--drs-fg);
+}
+
+.drs-switch-track {
+  position: relative;
+  display: inline-block;
+  inline-size: 28px;
+  block-size: 16px;
+  border-radius: 99px;
+  background: rgba(var(--v-theme-on-surface), 0.18);
+  transition: background-color 140ms var(--drs-ease);
+}
+
+.drs-switch-pill.is-on .drs-switch-track {
+  background: var(--drs-ok);
+}
+
+.drs-switch-thumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 140ms var(--drs-ease);
+}
+
+.drs-switch-pill.is-on .drs-switch-thumb {
+  transform: translateX(12px);
+}
+
+.drs-indexer-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--drs-border);
+}
+
+.drs-indexer-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 16px;
+  margin-bottom: 8px;
 }
 
-.drs-meta-text {
+.drs-idx-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drs-idx-tag {
+  min-block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 6px;
+  background: var(--drs-surface);
+  color: var(--drs-fg-3);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease), border-color 140ms var(--drs-ease);
+}
+
+.drs-idx-tag.is-selected {
+  color: var(--drs-fg);
+  background: var(--drs-accent-soft);
+  border-color: rgba(var(--v-theme-primary), 0.45);
+}
+
+/* Results Toolbar (Meta + Type Tabs) */
+.drs-results-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.drs-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drs-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--drs-fg-3);
+}
+
+.drs-meta-kw {
+  color: var(--drs-fg-2);
+  font-weight: 500;
+}
+
+.drs-stats-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 8px;
+  background: var(--drs-surface);
+}
+
+.drs-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--drs-fg-3);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--drs-raised);
+}
+
+.drs-stat-chip.is-ok { color: var(--drs-fg-2); }
+.drs-stat-chip.is-err { color: var(--drs-err); }
+
+.drs-type-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-inline-size: 0;
-  line-height: 1.45;
 }
 
-/* Two-Row Card List (Compact / H5 Mode) */
-.drs-card-list {
+.drs-type-scroll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-inline-size: 0;
+}
+
+.drs-type-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.drs-type-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-block-size: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--drs-fg-3);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drs-type-btn:hover {
+  color: var(--drs-fg);
+}
+
+.drs-type-btn.is-active {
+  color: var(--drs-fg);
+  background: var(--drs-raised);
+  border-color: var(--drs-border-strong);
+}
+
+.drs-type-cnt {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.drs-cn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 6px;
+  background: var(--drs-surface);
+  color: var(--drs-fg-3);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drs-cn-toggle.is-active {
+  color: var(--drs-fg);
+  border-color: rgba(76, 195, 138, 0.45);
+}
+
+/* Instrument Rows (H5 Two-Row Cards) */
+.drs-list {
   display: flex;
   flex-direction: column;
 }
 
-.drs-item-card {
+.drs-row-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--drs-border);
   min-inline-size: 0;
 }
 
-.drs-item-card:last-child {
+.drs-row-card:last-child {
   border-bottom: none;
 }
 
-.drs-item-content {
+.drs-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-inline-size: 0;
 }
 
 .drs-item-title {
-  font-size: 0.95rem;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.42;
+  line-height: 1.45;
+  color: var(--drs-fg);
   overflow-wrap: break-word;
   word-break: break-word;
 }
 
 .drs-item-title-desktop {
-  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--drs-fg);
   overflow-wrap: break-word;
   word-break: break-word;
 }
 
-.drs-item-metrics {
+.drs-meta-ruler {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--drs-fg-2);
 }
 
-.drs-metric-size {
-  font-size: 0.85rem;
+.drs-meta-ruler-sm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.drs-size-val {
+  color: var(--drs-fg);
+  font-weight: 500;
+}
+
+.drs-seed-val {
   font-weight: 600;
 }
 
-/* Row 2: Dedicated Action Row */
-.drs-item-actions {
+.drs-seed-val.is-high { color: var(--drs-ok); }
+.drs-seed-val.is-mid { color: var(--drs-warn); }
+.drs-seed-val.is-low { color: var(--drs-fg-3); }
+
+.drs-quiet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.drs-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--drs-border);
+  border-radius: 4px;
+  background: var(--drs-raised);
+  color: var(--drs-fg-2);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.drs-tag--ok {
+  color: var(--drs-ok);
+  border-color: rgba(76, 195, 138, 0.35);
+  background: rgba(76, 195, 138, 0.08);
+}
+
+.drs-tag--accent {
+  color: var(--drs-accent);
+  border-color: rgba(var(--v-theme-primary), 0.35);
+  background: var(--drs-accent-soft);
+}
+
+.drs-row-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(128, 128, 128, 0.22);
+  border-top: 1px solid var(--drs-border);
 }
 
-.drs-primary-action {
+.drs-row-primary {
   flex: 1 1 auto;
-  min-block-size: 44px;
+  min-block-size: 40px;
 }
 
-.drs-icon-action {
-  flex: 0 0 44px;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-}
-
-/* Downloads Toolbar & Two-Row Task Actions */
+/* Downloads Toolbar & Cards */
 .drs-tasks-toolbar {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 12px 16px;
 }
 
-.drs-tasks-filters {
+.drs-tasks-selects {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-  min-inline-size: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.drs-task-select {
-  min-inline-size: 0;
-}
-
-.drs-tasks-controls {
+.drs-tasks-meta-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2054,28 +2939,99 @@ onUnmounted(() => {
   gap: 8px;
 }
 
+.drs-speed-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--drs-fg-2);
+}
+
 .drs-tasks-btns {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  gap: 6px;
+}
+
+.drs-task-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.drs-task-actions {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+.drs-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--drs-fg-2);
+  padding: 2px 8px;
+  border: 1px solid var(--drs-border);
+  border-radius: 6px;
+  background: var(--drs-raised);
+  white-space: nowrap;
+}
+
+.drs-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drs-progress-track {
+  flex: 1 1 auto;
+  block-size: 4px;
+  border-radius: 99px;
+  background: rgba(var(--v-theme-on-surface), 0.12);
+  overflow: hidden;
+}
+
+.drs-progress-fill {
+  block-size: 100%;
+  background: var(--drs-accent);
+  border-radius: 99px;
+  transition: width 220ms var(--drs-ease);
+}
+
+.drs-progress-pct {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--drs-fg-2);
+  min-inline-size: 42px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.drs-task-path {
+  font-size: 12px;
+  color: var(--drs-fg-3);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.drs-task-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(128, 128, 128, 0.22);
+  border-top: 1px solid var(--drs-border);
 }
 
-.drs-task-act-btn {
-  min-inline-size: 0;
-  inline-size: 100%;
-  min-block-size: 44px;
+.drs-task-main-btn {
+  flex: 1 1 auto;
+  min-block-size: 40px;
+  color: var(--drs-fg);
 }
 
-/* Desktop Semantic Table */
+.drs-task-sub-btn {
+  flex: 0 0 auto;
+  min-block-size: 40px;
+  padding: 0 12px;
+}
+
+/* Desktop Precision Table */
 .drs-table-wrap {
   overflow-x: auto;
   max-inline-size: 100%;
@@ -2083,8 +3039,7 @@ onUnmounted(() => {
 
 .drs-table {
   inline-size: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+  border-collapse: collapse;
 }
 
 .drs-table thead {
@@ -2095,25 +3050,94 @@ onUnmounted(() => {
 
 .drs-table th {
   text-align: left;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.24);
-  background: rgb(var(--v-theme-surface));
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--drs-fg-3);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--drs-border-strong);
+  background: var(--drs-surface);
   white-space: nowrap;
 }
 
 .drs-table td {
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+  border-bottom: 1px solid var(--drs-border);
   vertical-align: middle;
 }
 
-.drs-table tbody tr:hover td {
-  background: rgba(128, 128, 128, 0.06);
+.drs-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
-/* Settings Header & Footer */
+.drs-table tbody tr:hover td {
+  background: var(--drs-raised);
+}
+
+.drs-table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Empty State */
+.drs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.drs-empty-ico {
+  color: var(--drs-fg-3);
+  opacity: 0.6;
+}
+
+.drs-empty-text {
+  font-size: 13px;
+  color: var(--drs-fg-3);
+  max-inline-size: 360px;
+}
+
+.drs-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.drs-sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.drs-sample-btn {
+  min-block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--drs-border);
+  border-radius: 6px;
+  background: var(--drs-raised);
+  color: var(--drs-fg-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms var(--drs-ease), color 140ms var(--drs-ease);
+}
+
+.drs-sample-btn:hover {
+  background: var(--drs-hover);
+  color: var(--drs-fg);
+}
+
+/* Settings */
 .drs-settings-header {
   display: flex;
   flex-wrap: wrap;
@@ -2123,26 +3147,64 @@ onUnmounted(() => {
   padding: 12px 16px;
 }
 
+.drs-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--drs-fg);
+}
+
 .drs-settings-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 6px;
+}
+
+.drs-settings-body {
+  padding: 16px;
+}
+
+.drs-notice {
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--drs-border);
+  border-radius: 8px;
+  background: var(--drs-raised);
+  color: var(--drs-fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.drs-group-heading {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--drs-fg-2);
+  margin-bottom: 10px;
 }
 
 .drs-settings-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 12px 16px;
 }
 
-/* Dialogs & Sublists */
+/* Dialogs */
 .drs-dialog-card {
   display: flex;
   flex-direction: column;
   max-block-size: 100dvh;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  line-break: strict;
+}
+
+.drs-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .drs-dialog-body {
@@ -2169,61 +3231,75 @@ onUnmounted(() => {
 
 .drs-sublist-row {
   padding: 10px 0;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  border-bottom: 1px solid var(--drs-border);
 }
 
 .drs-sublist-row:last-child {
   border-bottom: none;
 }
 
-/* Container Query Breakpoints (Tablet & Desktop) */
+/* Responsive Focus Rings */
+.drs-root button:focus-visible,
+.drs-root a:focus-visible {
+  outline: 2px solid var(--drs-accent);
+  outline-offset: 2px;
+}
+
+/* Container Query Breakpoints */
 @container drs-root (inline-size >= 600px) {
   .drs-root {
     padding: 16px;
+    padding-bottom: 32px;
   }
 
-  .drs-chip-group {
-    flex-wrap: wrap;
+  .drs-filter-grid {
+    grid-template-columns: minmax(180px, 220px) minmax(120px, 160px) auto;
+    align-items: end;
   }
 
-  .drs-local-filter {
-    inline-size: 240px;
-    max-inline-size: 280px;
-    flex: 0 0 240px;
+  .drs-field-toggle {
+    grid-column: auto;
   }
 
-  .drs-tasks-filters {
-    grid-template-columns: repeat(2, minmax(180px, 240px));
+  .drs-tasks-selects {
+    grid-template-columns: repeat(2, minmax(180px, 220px));
   }
 }
 
 @container drs-root (inline-size >= 820px) {
-  .drs-local-filter {
-    max-inline-size: 300px;
-    flex: 0 0 280px;
+  .drs-root {
+    padding: 20px 24px 32px;
   }
 
-  .drs-search-bar {
-    grid-template-columns: minmax(280px, 1fr) minmax(240px, 280px) auto;
+  .drs-search-row {
+    padding: 14px 16px 10px;
   }
 
-  .drs-search-params {
-    grid-template-columns: 1.35fr 0.9fr;
+  .drs-cat-bar {
+    padding: 0 16px 10px;
   }
 
-  .drs-search-btn {
-    inline-size: auto;
-    min-inline-size: 132px;
+  .drs-filter-bar {
+    padding: 8px 16px;
+  }
+
+  .drs-filter-drawer {
+    padding: 14px 16px;
+  }
+
+  .drs-search-submit {
+    min-inline-size: 96px;
   }
 
   .drs-tasks-toolbar {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
   }
 
-  .drs-tasks-controls {
+  .drs-tasks-meta-bar {
     justify-content: flex-end;
+    padding-bottom: 4px;
   }
 }
 </style>

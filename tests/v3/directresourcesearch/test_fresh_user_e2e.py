@@ -215,7 +215,7 @@ def test_package_metadata_and_dist_assets():
     with open(os.path.join(REPO_ROOT, "package.v3.json"), "r", encoding="utf-8") as f:
         pkg = json.load(f)
     meta = pkg["DirectResourceSearch"]
-    assert meta["version"] == "2.4.0"
+    assert meta["version"] == "2.5.0"
     assert meta["system_version"] == ">=3.3.0,<4.0.0"
     assert os.path.isfile(os.path.join(PLUGIN_DIR, "dist/assets/remoteEntry.js"))
     skill_path = os.path.join(REPO_ROOT, "skills/direct-resource-search/SKILL.md")
@@ -244,7 +244,7 @@ def test_fresh_user_full_e2e_and_security_guards():
         mod = importlib.import_module("__init__")
         importlib.reload(mod)
         plugin = mod.DirectResourceSearch()
-        assert plugin.plugin_version == "2.4.0"
+        assert plugin.plugin_version == "2.5.0"
 
         # 1. Fresh empty user -> preflight flags missing indexer config
         plugin.init_plugin({})

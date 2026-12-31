@@ -1,0 +1,1 @@
+import{f as a,g as i}from"./_plugin-vue_export-helper-D-5wPBfF.js";import p from"./AppPage-Bei0MJys.js";const _={__name:"Page",props:{api:{type:Object,required:!0},pluginId:{type:String,default:"DirectResourceSearch"}},setup(e){return(r,t)=>(a(),i(p,{api:e.api,"plugin-id":e.pluginId,"nav-key":"main"},null,8,["api","plugin-id"]))}};export{_ as default};
